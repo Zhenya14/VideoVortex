@@ -556,7 +556,8 @@ const uid = user.uid;
 
   selectedStoryFile = null;
 
-  alert("Story опубліковано ✅");
+  toast.style.border ="1px solid green";
+  showToast("Story опубліковано ✅");
   captureStop();
 } catch (err) {
     console.error("Помилка при отриманні даних користувача:", err);
@@ -614,26 +615,43 @@ function removeVideo(i) {
   selectedVideos.splice(i, 1);
   renderVideoPreviews();
 }
-          const searchBox = document.getElementById("search-box");
-const closeSearch = document.getElementById("close-search");
+
+const search = document.getElementById("search");
 const searchInput = document.getElementById("search-input");
+const closeSearch = document.getElementById("close-search");
 
 function openSearch() {
-    searchBox.classList.add("open");
-document.querySelector("nav").style.display = "none";
-document.querySelector(".tab").style.display = "none";
-document.querySelector(".stories-bar").style.display = "none";
-    setTimeout(() => searchInput.focus(), 150);
+    search.classList.add("open");
+
+    const navLinks = document.querySelector(".nav-a");
+    const navLogo = document.querySelector(".nav-logo");
+
+    navLinks.style.display = "none";
+    navLogo.style.display = "none";
+
+    setTimeout(() => searchInput.focus(), 300);
 }
 
-closeSearch.addEventListener("click", () => {
-    searchBox.classList.remove("open");
-    document.querySelector("nav").style.display = "flex";
-    document.querySelector(".tab").style.display = "flex";
-document.querySelector(".stories-bar").style.display = "flex";
+closeSearch.addEventListener("click", (e) => {
+    e.stopPropagation();
+
+    search.classList.remove("open");
+
+    const navLinks = document.querySelector(".nav-a");
+    const navLogo = document.querySelector(".nav-logo");
+
     searchInput.value = "";
+    searchInput.blur();
+
+setTimeout(() => {
+        navLinks.style.display = "flex";
+        navLogo.style.display = "";
+    }, 300);
+
+
     searchAll();
 });
+
 async function isUserBlockedByMe(targetUid) {
 
   const me = firebase.auth().currentUser;
@@ -707,7 +725,7 @@ async function searchAll() {
         const container = video.closest(".video-container");
 
         if (container) {
-            container.style.display = matches ? "flex" : "none";
+            container.style.display = matches ? "grid" : "none";
         }
     });
 
@@ -1499,6 +1517,25 @@ const closeBtn = document.querySelector(".close-modal");
 const tabButtons = document.querySelectorAll(".tab-button");
 const tabContents = document.querySelectorAll(".tab-content");
 const editAccount = document.getElementById("edit-profile");
+  let toastTimer = null;
+const toast = document.getElementById("vv-toast");
+function showToast(message, duration = 2500) {
+
+  if (!toast) {
+    console.error("Toast element not found!");
+    return;
+  }
+
+  clearTimeout(toastTimer);
+
+  toast.textContent = message;
+
+  toast.classList.add("show");
+
+  toastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, duration);
+  }
 function showNotificationModal() {
   notification.style.display = "flex";
   document.body.style.overflow = "hidden";
@@ -1622,7 +1659,7 @@ addButton.onclick = function() {
             document.getElementById("video").onclick = function() {
                          document.querySelector(".tab").style.display = 'flex';
                          document.querySelector(".stories-bar").style.display = 'flex';
-           document.getElementById("video-container").style.display = 'flex';
+           document.getElementById("video-container").style.display = 'grid';
         document.getElementById("photo-container").style.display = 'none';
         document.getElementById("author-info").style.display = 'none';
         }
@@ -1659,7 +1696,7 @@ document.getElementById("smart-settings").onclick = function() {
         document.querySelector(".settings-page").style.display = 'block';
         }
         document.getElementById("popular").addEventListener("click", function() {
-  document.getElementById("video-container").style.display = 'flex';
+  document.getElementById("video-container").style.display = 'grid';
   document.getElementById("photo-container").style.display = 'none';
   document.querySelector(".settings-page").style.display = 'none';
   document.getElementById("popular").classList.add("tab-button-liquid-glass");
@@ -1667,7 +1704,7 @@ document.getElementById("smart-settings").onclick = function() {
 });
 document.getElementById("popular").addEventListener("click", loadPopularVideos);
 document.getElementById("all").addEventListener("click", function() {
-  document.getElementById("video-container").style.display = 'flex';
+  document.getElementById("video-container").style.display = 'grid';
   document.getElementById("photo-container").style.display = 'none';
   document.querySelector(".settings-page").style.display = 'none';
   document.getElementById("popular").classList.remove("tab-button-liquid-glass");
@@ -1700,7 +1737,7 @@ document.getElementById("all").addEventListener("click", loadVideos);
               document.getElementById("smart-video").classList.add("button-liquid-glass");
               document.getElementById("smart-post").classList.remove("button-liquid-glass");
               document.getElementById("account-link").classList.remove("button-liquid-glass");
-           document.getElementById("video-container").style.display = 'flex';
+           document.getElementById("video-container").style.display = 'grid';
            document.getElementById("smart-settings").classList.remove("button-liquid-glass");
         document.querySelector(".settings-page").style.display = 'none';
         document.getElementById("photo-container").style.display = 'none';
@@ -1915,8 +1952,8 @@ function deleteAccount() {
         .then(() => user.delete())
         // ?? 5. Повідомлення користувачу
         .then(() => {
-          showNotificationModal();
-            message.innerHTML = "? Акаунт і всі пов’язані дані успішно видалено.";
+            toast.style.border ="1px solid green";
+  showToast("? Акаунт і всі пов’язані дані успішно видалено.");
             location.reload();
         })
         .catch(error => {
@@ -1926,8 +1963,8 @@ function deleteAccount() {
                 firebase.auth().signOut();
             } else {
                 console.error("? Помилка при видаленні акаунту:", error);
-                showNotificationModal();
-                message.innerHTML = "Сталася помилка при видаленні акаунту: " + error.message;
+                toast.style.border ="1px solid red";
+  showToast("Сталася помилка при видаленні акаунту: " + error.message);
             }
         });
 }
@@ -1940,8 +1977,8 @@ if (auth.currentUser) {
         showNSFW = this.checked;  // Update the variable based on the checkbox state
         loadVideos();
 } else {
-  showNotificationModal();
-message.innerHTML = "Сталася помилка при увімкненні функції показувати відео позначення як NSFW.";
+  toast.style.border ="1px solid red";
+  showToast("Сталася помилка при увімкненні функції показувати відео позначення як NSFW.");
 }
     });
 
@@ -2901,239 +2938,359 @@ async function loadYouStories(user) {
   }
 }
 const avatarLibraryEl = document.createElement("div");
+
 function loadLibrary(user) {
     const authorInfo = document.getElementById("author-info");
     authorInfo.innerHTML = "";
 
     const uid = firebase.auth().currentUser.uid;
+
     const userRef = database.ref("users/" + uid);
     const historyRef = database.ref("users/" + uid + "/history");
-const saveVideosRef = database.ref("saveVideos/" + uid);
+    const saveVideosRef = database.ref("saveVideos/" + uid);
+
     userRef.once("value")
         .then(snapshot => {
             const userData = snapshot.val() || {};
 
             // ▸ Основна панель автора
 
+            avatarLibraryEl.id = "avatar-library";
+            avatarLibraryEl.classList.add("avatar");
+            authorInfo.appendChild(avatarLibraryEl);
 
-avatarLibraryEl.id = "avatar-library";
-avatarLibraryEl.classList.add("avatar");
-authorInfo.appendChild(avatarLibraryEl);
+            const fullNameLibrary = document.createElement("p");
+            fullNameLibrary.textContent =
+                `${userData.name || ""} ${userData.supername || ""}`.trim();
 
-const fullNameLibrary = document.createElement("p");
-fullNameLibrary.textContent = `${userData.name || ""} ${userData.supername || ""}`;
-authorInfo.appendChild(fullNameLibrary);
-const more = document.createElement("button");
-more.classList.add("more-profile");
-more.innerHTML = `<i class="material-symbols">more_vert</i>`;
-authorInfo.appendChild(more);
-const moreMenu = document.createElement("div");
-        moreMenu.classList.add("more-menu");
-        moreMenu.style.display = "none";
-more.onclick = e => {
-    e.stopPropagation();
+            authorInfo.appendChild(fullNameLibrary);
 
-    document.querySelectorAll(".more-menu").forEach(m => {
-        if (m !== moreMenu) m.style.display = "none";
-    });
+            // ▸ Меню додаткових налаштувань профілю
 
-    moreMenu.style.display =
-        moreMenu.style.display === "block" ? "none" : "block";
-};
+            const moreProfile = document.createElement("a");
+            moreProfile.classList.add("more-profile");
 
-authorInfo.addEventListener("click", e => {
-    if (!e.target.closest(".more-menu") && !e.target.closest(".more-profile")) {
-        document.querySelectorAll(".more-menu").forEach(m => {
-            m.style.display = "none";
-        });
-    }
-});
-const editWallpaperProfile = document.createElement("button");
-editWallpaperProfile.classList.add("edit-wallpaper-profile");
-editWallpaperProfile.innerHTML = `<a style="padding:3px 0px; display:flex; border-radius: 50%; align-items:center; justify-content:center;"><i class="material-symbols">palette</i><span data-i18n="edit-wallpaper-profile">Редагувати шпалери профілю</span><sup class="badge-new-edit-wallpaper-profile" data-i18n="new">NEW</sup></a>`;
-editWallpaperProfile.onclick = () => {
-        showEditWallpaperProfileModal();
+            const moreIcon = document.createElement("i");
+            moreIcon.classList.add("material-symbols", "more-icon");
+            moreIcon.textContent = "more_vert";
 
-        }
-moreMenu.appendChild(editWallpaperProfile);
-        const copyLinkProfile = document.createElement("button");
-        copyLinkProfile.classList.add("copy-link-profile");
-        copyLinkProfile.innerHTML = `<a style="padding:3px 8px; display:flex; border-radius: 50%; align-items:center; justify-content:center;"><i class="material-symbols">link_2</i><span data-i18n="copy-link-profile">Копіювати посилання</span><sup class="badge-new-copy-link-profile" data-i18n="new">NEW</sup></a>`;
-        copyLinkProfile.onclick = async () => {
-        const profileUrl = `https://zhenya14.github.io/VideoVortex/profile.html?uid=${uid}`;
+            moreProfile.appendChild(moreIcon);
 
-    try {
-        // Копіюємо посилання у буфер обміну
-        await navigator.clipboard.writeText(profileUrl);
+            const moreMenu = document.createElement("div");
+            moreMenu.classList.add("more-menu");
 
-        // Візуальний відгук на кнопці (збереження старої іконки та зміна тексту)
-        const originalContent = copyLinkProfile.innerHTML;
-        copyLinkProfile.innerHTML = `<a style="padding:3px 8px; display:flex; border-radius: 50%; align-items:center; justify-content:center;"><i class="material-symbols">check</i><p data-i18n="copied">Скопійовано</p></a>`; // якщо використовуєте material-icons, замініть на <i class="material-icons">check</i>
-        copyLinkProfile.classList.add('copied-success'); // додаємо клас для зміни стилю (наприклад, зелений фон)
+            moreProfile.appendChild(moreMenu);
+            authorInfo.appendChild(moreProfile);
 
-        // Повертаємо кнопку до початкового стану через 2 секунди
-        setTimeout(() => {
-            copyLinkProfile.innerHTML = originalContent;
-            copyLinkProfile.classList.remove('copied-success');
-        }, 2000);
+            // ▸ Відкриття та закриття меню
 
-    } catch (err) {
-        console.error('Помилка копіювання посилання:', err);
-        alert('Не вдалося скопіювати посилання автоматично.');
-    }
+            moreProfile.addEventListener("click", e => {
+                e.stopPropagation();
 
-        };
-        moreMenu.appendChild(copyLinkProfile);
-// Контейнер для кнопок управления профилем
-const buttons = document.createElement("div");
-buttons.classList.add("buttons-library");
+                // Закриваємо інші відкриті меню
+                document.querySelectorAll(".more-profile.open").forEach(m => {
+                    if (m !== moreProfile) {
+                        m.classList.remove("open");
+                    }
+                });
 
-// Кнопка "Изменить"
-const editProfile = document.createElement("button");
-editProfile.classList.add("edit");
-// Заменили <p> на <span>, чтобы убрать дефолтные отступы абзаца
-editProfile.innerHTML = `<i class="material-symbols">edit</i><span data-i18n="edit-profile">Змінити</span>`;
-editProfile.onclick = showAccountModal;
-buttons.appendChild(editProfile);
+                // Перемикаємо поточне меню
+                moreProfile.classList.toggle("open");
+            });
 
-// Кнопка "Архив" (стиль Telegram)
-const archive = document.createElement("button");
-archive.classList.add("archive");
-// Заменили <p> на <span> для идеального центрирования
-archive.innerHTML = `
-  <i class="material-symbols">archive</i>
-  <span data-i18n="archive">Архів</span>
-  <sup class="badge-new" data-i18n="new">NEW</sup>
-`;
-archive.onclick = () => {
-  showArchiveModal();
-};
-buttons.appendChild(archive);
-const yourProfile = document.createElement("button");
-yourProfile.classList.add("your-profile");
-// Заменили <p> на <span> для идеального центрирования
-yourProfile.innerHTML = `
-  <i class="material-symbols">account_circle</i>
-  <span data-i18n="my-profile">Мій профіль</span>
-  <sup class="badge-new" data-i18n="new">NEW</sup>
-`;
-yourProfile.onclick = () => {
-  window.location.href = `profile.html?uid=${uid}`
-}
-buttons.appendChild(yourProfile);
-authorInfo.appendChild(buttons);
-          const saveVideoInfo = document.createElement("div");
-saveVideoInfo.classList.add("save-video-info");
+            // ▸ Клік усередині меню не повинен закривати його
 
-const saveVideoTitle = document.createElement("p");
-saveVideoTitle.innerHTML = `<span data-i18n="save-video">Збереженні відео</span><sup class="badge-new" data-i18n="new">NEW</sup>:`;
+            moreMenu.addEventListener("click", e => {
+                e.stopPropagation();
+            });
 
-saveVideoInfo.appendChild(saveVideoTitle);
+            // ▸ Закриття меню при кліку поза ним
+            // Видаляємо попередній обробник, щоб він не накопичувався
 
-// Добавляем все в главный контейнер библиотеки
+            if (authorInfo._moreMenuOutsideHandler) {
+                document.removeEventListener(
+                    "click",
+                    authorInfo._moreMenuOutsideHandler
+                );
+            }
 
-            // ▸ Завантаження історії
-            saveVideosRef.once("value")
-          .then(snapshot => {
-    const saveVideoData = snapshot.val() || {};
+            authorInfo._moreMenuOutsideHandler = () => {
+                moreProfile.classList.remove("open");
+            };
 
-    if (Object.keys(saveVideoData).length === 0) {
-        const emptyMsg = document.createElement("p");
-        emptyMsg.textContent = "Немає збережених відео";
-        saveVideoInfo.appendChild(emptyMsg);
-        return;
-    }
+            document.addEventListener(
+                "click",
+                authorInfo._moreMenuOutsideHandler
+            );
 
-    Object.keys(saveVideoData).forEach(videoKey => {
+            // ▸ Кнопка редагування шпалер профілю
 
-        const video = saveVideoData[videoKey];
+            const editWallpaperProfile = document.createElement("button");
+            editWallpaperProfile.type = "button";
+            editWallpaperProfile.classList.add("edit-wallpaper-profile");
 
-        // Контейнер одного збереженого відео
-        const saveVideoContainer = document.createElement("div");
+            editWallpaperProfile.innerHTML = `
+                <a style="padding:3px 0px; display:flex; border-radius:50%; align-items:center; justify-content:center;">
+                    <i class="material-symbols">palette</i>
+                    <span data-i18n="edit-wallpaper-profile">
+                        Редагувати шпалери профілю
+                    </span>
+                    <sup class="badge-new-edit-wallpaper-profile" data-i18n="new">
+                        NEW
+                    </sup>
+                </a>
+            `;
 
-        saveVideoContainer.classList.add("save-video-item");
+            editWallpaperProfile.onclick = () => {
+                showEditWallpaperProfileModal();
+            };
 
-        saveVideoContainer.style.display = "flex";
-        saveVideoContainer.style.alignItems = "center";
-        saveVideoContainer.style.marginBottom = "8px";
-        saveVideoContainer.style.cursor = "pointer";
+            moreMenu.appendChild(editWallpaperProfile);
 
-        // Прев'ю
-        const thumbnail = document.createElement("img");
+            // ▸ Кнопка копіювання посилання на профіль
 
-        thumbnail.src = video.thumbnail || "default.jpg";
-        thumbnail.alt = video.title || "Відео";
+            const copyLinkProfile = document.createElement("button");
+            copyLinkProfile.type = "button";
+            copyLinkProfile.classList.add("copy-link-profile");
 
-        thumbnail.style.width = "80px";
-        thumbnail.style.height = "45px";
-        thumbnail.style.objectFit = "cover";
-        thumbnail.style.borderRadius = "6px";
-        thumbnail.style.marginRight = "10px";
+            copyLinkProfile.innerHTML = `
+                <a style="padding:3px 8px; display:flex; border-radius:50%; align-items:center; justify-content:center;">
+                    <i class="material-symbols">link_2</i>
+                    <span data-i18n="copy-link-profile">
+                        Копіювати посилання
+                    </span>
+                    <sup class="badge-new-copy-link-profile" data-i18n="new">
+                        NEW
+                    </sup>
+                </a>
+            `;
 
-        saveVideoContainer.appendChild(thumbnail);
+            copyLinkProfile.onclick = async () => {
+                const profileUrl =
+                    `https://zhenya14.github.io/VideoVortex/profile.html?uid=${uid}`;
 
-        // Текстова інформація
-        const info = document.createElement("div");
+                try {
+                    await navigator.clipboard.writeText(profileUrl);
 
-        info.innerHTML = `
-            <p style="margin:0;font-weight:bold;">
-                ${video.title || "Без назви"}
-            </p>
+                    const originalContent = copyLinkProfile.innerHTML;
 
-            <p style="margin:0;font-size:0.9em;color:#ccc;">
-                Автор: ${video.author || "Невідомий"}
-            </p>
+                    copyLinkProfile.innerHTML = `
+                        <a style="padding:3px 8px; display:flex; border-radius:50%; align-items:center; justify-content:center;">
+                            <i class="material-symbols">check</i>
+                            <p data-i18n="copied">Скопійовано</p>
+                        </a>
+                    `;
 
-            <p style="margin:0;font-size:0.8em;color:#999;">
-                Останній перегляд:
-                ${video.lastPlayed
-                    ? new Date(video.lastPlayed).toLocaleString()
-                    : "Невідомо"
+                    copyLinkProfile.classList.add("copied-success");
+
+                    setTimeout(() => {
+                        copyLinkProfile.innerHTML = originalContent;
+                        copyLinkProfile.classList.remove("copied-success");
+                        applyTranslations();
+                    }, 2000);
+
+                } catch (err) {
+                    console.error("Помилка копіювання посилання:", err);
+                    alert("Не вдалося скопіювати посилання автоматично.");
                 }
-            </p>
-        `;
+            };
 
-        saveVideoContainer.appendChild(info);
+            moreMenu.appendChild(copyLinkProfile);
 
-        // Клік на відео
-        saveVideoContainer.onclick = () => {
-            window.location.href = `video.html?key=${video.videoKey}`;
-        };
+            // ▸ Контейнер кнопок керування профілем
 
-        // Додаємо в список
-        saveVideoInfo.appendChild(saveVideoContainer);
-    });
-})
-            applyTranslations();
-// Контейнер для истории
-const historyInfo = document.createElement("div");
-historyInfo.classList.add("history-info");
+            const buttons = document.createElement("div");
+            buttons.classList.add("buttons-library");
 
-const historyTitle = document.createElement("p");
-historyTitle.innerHTML = `<span data-i18n="history">Історія переглядів</span><sup class="badge-new" data-i18n="new">NEW</sup>:`;
+            // Кнопка «Змінити»
 
-const deleteHistoryViews = document.createElement("button");
-deleteHistoryViews.classList.add("delete-history-views");
-deleteHistoryViews.innerHTML = `<i class="material-symbols">delete</i><span data-i18n="delete-history-views">Очистити історію переглядів</span>`;
-deleteHistoryViews.onclick = () => {
-  deleteAllViewsHistory();
-};
+            const editProfile = document.createElement("button");
+            editProfile.classList.add("edit");
 
-historyInfo.appendChild(historyTitle);
-historyInfo.appendChild(deleteHistoryViews);
-authorInfo.appendChild(saveVideoInfo);
-authorInfo.appendChild(historyInfo);
-authorInfo.appendChild(moreMenu);
+            editProfile.innerHTML = `
+                <i class="material-symbols">edit</i>
+                <span data-i18n="edit-profile">Змінити</span>
+            `;
 
-// Добавляем все в главный контейнер библиотеки
+            editProfile.onclick = showAccountModal;
+            buttons.appendChild(editProfile);
 
-            // ▸ Завантаження історії
+            // Кнопка «Архів»
+
+            const archive = document.createElement("button");
+            archive.classList.add("archive");
+
+            archive.innerHTML = `
+                <i class="material-symbols">archive</i>
+                <span data-i18n="archive">Архів</span>
+                <sup class="badge-new" data-i18n="new">NEW</sup>
+            `;
+
+            archive.onclick = () => {
+                showArchiveModal();
+            };
+
+            buttons.appendChild(archive);
+
+            // Кнопка «Мій профіль»
+
+            const yourProfile = document.createElement("button");
+            yourProfile.classList.add("your-profile");
+
+            yourProfile.innerHTML = `
+                <i class="material-symbols">account_circle</i>
+                <span data-i18n="my-profile">Мій профіль</span>
+                <sup class="badge-new" data-i18n="new">NEW</sup>
+            `;
+
+            yourProfile.onclick = () => {
+                window.location.href = `profile.html?uid=${uid}`;
+            };
+
+            buttons.appendChild(yourProfile);
+
+            authorInfo.appendChild(buttons);
+
+            // ▸ Контейнер збережених відео
+
+            const saveVideoInfo = document.createElement("div");
+            saveVideoInfo.classList.add("save-video-info");
+
+            const saveVideoTitle = document.createElement("p");
+
+            saveVideoTitle.innerHTML = `
+                <span data-i18n="save-video">Збереженні відео</span>
+                <sup class="badge-new" data-i18n="new">NEW</sup>:
+            `;
+
+            saveVideoInfo.appendChild(saveVideoTitle);
+
+            // ▸ Завантаження збережених відео
+
+            saveVideosRef.once("value")
+                .then(snapshot => {
+                    const saveVideoData = snapshot.val() || {};
+
+                    if (Object.keys(saveVideoData).length === 0) {
+                        const emptyMsg = document.createElement("p");
+                        emptyMsg.textContent = "Немає збережених відео";
+
+                        saveVideoInfo.appendChild(emptyMsg);
+                        return;
+                    }
+
+                    Object.keys(saveVideoData).forEach(videoKey => {
+                        const video = saveVideoData[videoKey];
+
+                        // Контейнер відео
+
+                        const saveVideoContainer = document.createElement("div");
+                        saveVideoContainer.classList.add("save-video-item");
+
+                        saveVideoContainer.style.display = "flex";
+                        saveVideoContainer.style.alignItems = "center";
+                        saveVideoContainer.style.marginBottom = "8px";
+                        saveVideoContainer.style.cursor = "pointer";
+
+                        // Прев'ю
+
+                        const thumbnail = document.createElement("img");
+
+                        thumbnail.src = video.thumbnail || "default.jpg";
+                        thumbnail.alt = video.title || "Відео";
+
+                        thumbnail.style.width = "80px";
+                        thumbnail.style.height = "45px";
+                        thumbnail.style.objectFit = "cover";
+                        thumbnail.style.borderRadius = "6px";
+                        thumbnail.style.marginRight = "10px";
+
+                        saveVideoContainer.appendChild(thumbnail);
+
+                        // Текстова інформація
+
+                        const info = document.createElement("div");
+
+                        info.innerHTML = `
+                            <p style="margin:0;font-weight:bold;">
+                                ${video.title || "Без назви"}
+                            </p>
+
+                            <p style="margin:0;font-size:0.9em;color:#ccc;">
+                                Автор: ${video.author || "Невідомий"}
+                            </p>
+
+                            <p style="margin:0;font-size:0.8em;color:#999;">
+                                Останній перегляд:
+                                ${video.lastPlayed
+                                    ? new Date(video.lastPlayed).toLocaleString()
+                                    : "Невідомо"
+                                }
+                            </p>
+                        `;
+
+                        saveVideoContainer.appendChild(info);
+
+                        // Перехід до відео
+
+                        saveVideoContainer.onclick = () => {
+                            window.location.href =
+                                `video.html?key=${video.videoKey}`;
+                        };
+
+                        saveVideoInfo.appendChild(saveVideoContainer);
+                    });
+                })
+                .catch(err => {
+                    console.error("Помилка завантаження збережених відео:", err);
+                });
+
+            // ▸ Контейнер історії переглядів
+
+            const historyInfo = document.createElement("div");
+            historyInfo.classList.add("history-info");
+
+            const historyTitle = document.createElement("p");
+
+            historyTitle.innerHTML = `
+                <span data-i18n="history">Історія переглядів</span>
+                <sup class="badge-new" data-i18n="new">NEW</sup>:
+            `;
+
+            // Кнопка очищення історії
+
+            const deleteHistoryViews = document.createElement("button");
+            deleteHistoryViews.classList.add("delete-history-views");
+
+            deleteHistoryViews.innerHTML = `
+                <i class="material-symbols">delete</i>
+                <span data-i18n="delete-history-views">
+                    Очистити історію переглядів
+                </span>
+            `;
+
+            deleteHistoryViews.onclick = () => {
+                deleteAllViewsHistory();
+            };
+
+            historyInfo.appendChild(historyTitle);
+            historyInfo.appendChild(deleteHistoryViews);
+
+            // Додаємо контейнери до бібліотеки
+
+            authorInfo.appendChild(saveVideoInfo);
+            authorInfo.appendChild(historyInfo);
+
+            // ▸ Завантаження історії переглядів
+
             historyRef.once("value")
                 .then(snapshot => {
                     const historyData = snapshot.val() || {};
+
                     if (Object.keys(historyData).length === 0) {
                         const emptyMsg = document.createElement("p");
                         emptyMsg.textContent = "Історія переглядів порожня";
+
                         historyInfo.appendChild(emptyMsg);
                         return;
                     }
@@ -3141,47 +3298,77 @@ authorInfo.appendChild(moreMenu);
                     Object.keys(historyData).forEach(videoKey => {
                         const video = historyData[videoKey];
 
-                        // ▸ Контейнер одного відео в історії
+                        // Контейнер одного відео
+
                         const videoContainer = document.createElement("div");
                         videoContainer.classList.add("history-item");
+
                         videoContainer.style.display = "flex";
                         videoContainer.style.alignItems = "center";
                         videoContainer.style.marginBottom = "8px";
                         videoContainer.style.cursor = "pointer";
 
-                        // ▸ Прев’ю
+                        // Прев'ю
+
                         const thumbnail = document.createElement("img");
+
                         thumbnail.src = video.thumbnail || "default.jpg";
-                        thumbnail.alt = video.title;
+                        thumbnail.alt = video.title || "Відео";
+
                         thumbnail.style.width = "80px";
                         thumbnail.style.height = "45px";
                         thumbnail.style.objectFit = "cover";
                         thumbnail.style.borderRadius = "6px";
                         thumbnail.style.marginRight = "10px";
+
                         videoContainer.appendChild(thumbnail);
 
-                        // ▸ Текстова інформація
+                        // Текстова інформація
+
                         const info = document.createElement("div");
+
                         info.innerHTML = `
-                            <p style="margin:0;font-weight:bold;">${video.title}</p>
-                            <p style="margin:0;font-size:0.9em;color:#ccc;">Автор: ${video.author}</p>
-                            <p style="margin:0;font-size:0.8em;color:#999;">Останній перегляд: ${new Date(video.lastPlayed).toLocaleString()}</p>
+                            <p style="margin:0;font-weight:bold;">
+                                ${video.title || "Без назви"}
+                            </p>
+
+                            <p style="margin:0;font-size:0.9em;color:#ccc;">
+                                Автор: ${video.author || "Невідомий"}
+                            </p>
+
+                            <p style="margin:0;font-size:0.8em;color:#999;">
+                                Останній перегляд:
+                                ${video.lastPlayed
+                                    ? new Date(video.lastPlayed).toLocaleString()
+                                    : "Невідомо"
+                                }
+                            </p>
                         `;
+
                         videoContainer.appendChild(info);
 
-                        // ▸ Клік на відео
+                        // Перехід до відео
+
                         videoContainer.onclick = () => {
-                            window.location.href = `video.html?key=${videoKey}`;
+                            window.location.href =
+                                `video.html?key=${videoKey}`;
                         };
 
                         historyInfo.appendChild(videoContainer);
                     });
                 })
-                .catch(err => console.error("Помилка завантаження історії:", err));
+                .catch(err => {
+                    console.error("Помилка завантаження історії:", err);
+                });
+
+            // ▸ Застосування перекладів
 
             applyTranslations();
+
         })
-        .catch(err => console.error("Помилка завантаження даних користувача:", err));
+        .catch(err => {
+            console.error("Помилка завантаження даних користувача:", err);
+        });
 }
 const edit = document.getElementById("edit-profile");
 edit.onclick = showAccountModal;
@@ -4109,7 +4296,249 @@ function cleanupExpiredStories() {
         });
     });
 }
+ async function exportCommentHistory() {
+const user = firebase.auth().currentUser;
 
+if (!user) {
+showToast("Спочатку увійдіть в акаунт.");
+return;
+}
+
+   const userSnapshot = await firebase.database()
+  .ref(`users/${user.uid}`)
+  .once("value");
+   const userData = userSnapshot.val();
+
+const authorName = `${userData.name || "User"} ${userData.supername || ""}`;
+try {
+const snapshot = await firebase.database()
+.ref("comments")
+.once("value");
+
+const comments = snapshot.val() || {};  
+
+let txt = "Історія коментарів VideoVortex\n\n";  
+let number = 0;  
+
+Object.entries(comments).forEach(([id, comment]) => {  
+  if (comment.authorUid !== user.uid) return;  
+
+  number++;  
+
+  txt += `${number}. ${comment.comment || ""}\n`;  
+  txt += `Дата: ${  
+    comment.createdAt  
+      ? new Date(comment.createdAt).toLocaleString("uk-UA")  
+      : "Невідома"  
+  }\n`;  
+  txt += `ID коментаря: ${id}\n\n`;  
+});  
+
+if (number === 0) {  
+  showToast("У вас поки немає коментарів.");  
+  return;  
+}  
+
+const blob = new Blob(  
+  [`${authorName}_Comments` + txt],  
+  { type: "text/plain;charset=utf-8" }  
+);  
+
+const url = URL.createObjectURL(blob);  
+const a = document.createElement("a");  
+
+a.href = url;  
+a.download = `${authorName}_Comments.txt`;  
+a.click();  
+
+URL.revokeObjectURL(url);  
+
+showToast("Історію коментарів експортовано!");
+
+} catch (error) {
+console.error("Помилка експорту:", error);
+showToast("Не вдалося експортувати коментарі.");
+}
+}
+document.getElementById("export-comments").addEventListener("click", exportCommentHistory);
+async function loadInterestedVideos() {
+    const videoGallery = document.getElementById("video-gallery");
+    if (!videoGallery) return;
+
+    videoGallery.innerHTML = "";
+
+    const user = firebase.auth().currentUser;
+    if (!user) return;
+
+    try {
+        // HISTORY
+        const historySnapshot = await database
+            .ref("users/" + user.uid + "/history")
+            .once("value");
+
+        const history = historySnapshot.val() || {};
+
+        // VIDEOS
+        const videosSnapshot = await database
+            .ref("videos")
+            .once("value");
+
+        const videos = videosSnapshot.val() || {};
+
+        const watchedIds = new Set(Object.keys(history));
+
+        const interests = {};
+        const authorInterests = {};
+
+        // WORDS
+        function getWords(title) {
+            return String(title || "")
+                .toLowerCase()
+                .match(/[\p{L}\p{N}]{3,}/gu) || [];
+        }
+
+        // ANALYZE HISTORY
+        Object.keys(history).forEach(function(id) {
+            const item = history[id];
+            if (!item) return;
+
+            getWords(item.title).forEach(function(word) {
+                interests[word] = (interests[word] || 0) + 1;
+            });
+
+            if (item.author) {
+                authorInterests[item.author] =
+                    (authorInterests[item.author] || 0) + 1;
+            }
+        });
+
+        // RECOMMENDATIONS
+        const recommendations = [];
+
+        for (const [id, video] of Object.entries(videos)) {
+            if (!video || watchedIds.has(id)) continue;
+
+            // LINK-ONLY VIDEOS
+            if (video.private) continue;
+
+            // EXPIRE
+            if (
+                video.autoDelete24h &&
+                video.expiresAt &&
+                Date.now() > Number(video.expiresAt)
+            ) continue;
+
+            // NSFW
+            if (video.nsfw && !showNSFW) continue;
+
+            // DOMAIN RESTRICT
+            if (
+                video.domainRestrict &&
+                (
+                    !currentUserEmail ||
+                    !currentUserEmail.endsWith(
+                        "@kfccte-nau.ukr.education"
+                    )
+                )
+            ) continue;
+
+            // BLOCK CHECK
+            if (video.authorUid) {
+                try {
+                    const blockedYou = await isUserBlockedByMe(
+                        video.authorUid
+                    );
+
+                    const blockedMe = await didUserBlockMe(
+                        video.authorUid
+                    );
+
+                    if (blockedYou || blockedMe) continue;
+                } catch (error) {
+                    console.warn("Block check error:", error);
+                    continue;
+                }
+            }
+
+            // SCORE
+            let score = 0;
+
+            getWords(video.title).forEach(function(word) {
+                score += interests[word] || 0;
+            });
+
+            // AUTHOR INTEREST
+            if (video.author) {
+                score +=
+                    (authorInterests[video.author] || 0) * 3;
+            }
+
+            if (score > 0) {
+                recommendations.push({
+                    id: id,
+                    video: video,
+                    score: score
+                });
+            }
+        }
+
+        // SORT
+        recommendations.sort(function(a, b) {
+            return b.score - a.score;
+        });
+
+        // EMPTY STATE
+        if (!recommendations.length) {
+            videoGallery.innerHTML =
+                "<p>Поки немає персональних рекомендацій.</p>";
+            return;
+        }
+
+        // RENDER VIDEOS
+        recommendations.forEach(function(item) {
+            const videoData = item.video;
+            const videoKey = item.id;
+
+            const container = document.createElement("div");
+            container.className = "video-container";
+
+            const thumbnail = document.createElement("img");
+            thumbnail.className = "video-thumbnail";
+            thumbnail.src = videoData.thumbnail || "";
+            thumbnail.alt = videoData.title || "Відео";
+            thumbnail.loading = "lazy";
+
+            const info = document.createElement("div");
+            info.className = "video-info";
+
+            const title = document.createElement("h3");
+            title.textContent = videoData.title || "Без назви";
+
+            const author = document.createElement("p");
+            author.textContent = videoData.author || "Невідомий автор";
+
+            info.appendChild(title);
+            info.appendChild(author);
+
+            container.appendChild(thumbnail);
+            container.appendChild(info);
+
+            container.addEventListener("click", function() {
+                window.location.href =
+                    "video.html?key=" + encodeURIComponent(videoKey);
+            });
+
+            videoGallery.appendChild(container);
+        });
+
+        return recommendations;
+
+    } catch (error) {
+        console.error("Помилка loadInterestedVideos:", error);
+        videoGallery.innerHTML =
+            "<p>Не вдалося завантажити рекомендації.</p>";
+    }
+}
 async function loadVideos() {
     const videoGallery = document.getElementById("video-gallery");
     if (!videoGallery) return;
@@ -4556,8 +4985,9 @@ async function deleteArchive(url, archiveId) {
       .remove();
 
     // 3. UI update
-    showNotificationModal();
-    message.innerHTML = "Відео успішно видалено.";
+    document.getElementById("archive-modal").style.display = "none";
+    toast.style.border ="1px solid green";
+  showToast("Архів успішно видалено.");
     loadSecureFiles();
 
   } catch (error) {
@@ -4566,6 +4996,256 @@ async function deleteArchive(url, archiveId) {
     message.innerHTML = "Помилка: " + error.message;
   }
 }
+// SECRET DEVELOPER MENU
+// SECRET DEVELOPER MENU
+let versionClickCount = 0;
+let versionClickTimer = null;
+
+const versionElement = document.getElementById("app-version");
+
+if (versionElement) {
+    versionElement.addEventListener("click", function() {
+        versionClickCount++;
+
+        clearTimeout(versionClickTimer);
+
+        versionClickTimer = setTimeout(function() {
+            versionClickCount = 0;
+        }, 500);
+
+        if (versionClickCount >= 2) {
+            versionClickCount = 0;
+            clearTimeout(versionClickTimer);
+
+            openDeveloperMenu();
+        }
+    });
+}
+function openDeveloperMenu() {
+    const menu = document.getElementById("developer-menu");
+
+    if (!menu) return;
+
+    menu.style.display = "flex";
+
+    runDiagnostics();
+}
+const developerErrors = [];
+
+function developerToast(message, success = true) {
+    if (typeof showToast === "function") {
+        showToast(message);
+    }
+
+    console.log("[VideoVortex DEV]", message);
+}
+
+function closeDeveloperMenu() {
+    document.getElementById("developer-menu").style.display = "none";
+}
+
+// INTERNET
+function checkInternetStatus() {
+    const element = document.getElementById("dev-internet");
+
+    if (!element) return;
+
+    element.textContent = navigator.onLine
+        ? "Online"
+        : "Offline";
+
+    element.style.color = navigator.onLine
+        ? "#22c55e"
+        : "#ef4444";
+}
+
+// FIREBASE DATABASE
+async function checkDatabaseStatus() {
+    const element = document.getElementById("dev-database");
+
+    try {
+        const snapshot = await database
+            .ref(".info/connected")
+            .once("value");
+
+        const connected = snapshot.val() === true;
+
+        element.textContent = connected
+            ? "Connected"
+            : "Disconnected";
+
+        element.style.color = connected
+            ? "#22c55e"
+            : "#ef4444";
+
+        return connected;
+
+    } catch (error) {
+        element.textContent = "Error";
+        element.style.color = "#ef4444";
+        return false;
+    }
+}
+
+// AUTHENTICATION
+function checkAuthStatus() {
+    const element = document.getElementById("dev-auth");
+
+    const user = firebase.auth().currentUser;
+
+    element.textContent = user
+        ? "Authenticated"
+        : "Not logged in";
+
+    element.style.color = user
+        ? "#22c55e"
+        : "#aaa";
+
+    return !!user;
+}
+
+// STORAGE
+async function checkStorageStatus() {
+    const element = document.getElementById("dev-storage");
+
+    try {
+        const storage = firebase.storage();
+
+        await storage.ref().child(".developer-check")
+            .getMetadata();
+
+        element.textContent = "Connected";
+        element.style.color = "#22c55e";
+
+        return true;
+
+    } catch (error) {
+        // Object not found теж означає, що Storage відповів.
+        if (error.code === "storage/object-not-found") {
+            element.textContent = "Connected";
+            element.style.color = "#22c55e";
+            return true;
+        }
+
+        element.textContent = "Unavailable / Restricted";
+        element.style.color = "#ef4444";
+        return false;
+    }
+}
+
+// RUN ALL DIAGNOSTICS
+async function runDiagnostics() {
+    checkInternetStatus();
+    checkAuthStatus();
+
+    await Promise.all([
+        checkDatabaseStatus(),
+        checkStorageStatus()
+    ]);
+
+    developerToast("Діагностику завершено");
+}
+
+// SYSTEM INFORMATION
+function showSystemInfo() {
+    const info = [
+        "VideoVortex 8.0.0",
+        "Platform: " + navigator.platform,
+        "Browser: " + navigator.userAgent,
+        "Language: " + navigator.language,
+        "Online: " + navigator.onLine,
+        "Screen: " + screen.width + "x" + screen.height
+    ];
+
+    developerToast(info.join(" | "));
+}
+
+// ERROR LOGGER
+window.addEventListener("error", function(event) {
+    developerErrors.push({
+        message: event.message,
+        file: event.filename,
+        line: event.lineno,
+        time: new Date().toLocaleString()
+    });
+
+    if (developerErrors.length > 100) {
+        developerErrors.shift();
+    }
+});
+
+window.addEventListener("unhandledrejection", function(event) {
+    developerErrors.push({
+        message: String(event.reason),
+        file: "Promise",
+        line: "-",
+        time: new Date().toLocaleString()
+    });
+
+    if (developerErrors.length > 100) {
+        developerErrors.shift();
+    }
+});
+
+function showErrorLog() {
+    if (!developerErrors.length) {
+        developerToast("Помилок не зафіксовано");
+        return;
+    }
+
+    console.table(developerErrors);
+
+    developerToast(
+        "Знайдено помилок: " + developerErrors.length,
+        false
+    );
+}
+
+// CACHE MANAGER
+async function clearVVCache() {
+    try {
+        if ("caches" in window) {
+            const keys = await caches.keys();
+
+            await Promise.all(
+                keys.map(key => caches.delete(key))
+            );
+        }
+
+        developerToast("Кеш очищено");
+
+    } catch (error) {
+        console.error(error);
+        developerToast("Не вдалося очистити кеш", false);
+    }
+}
+
+// EXPORT DIAGNOSTICS
+async function copyDiagnostics() {
+    const report = {
+        version: "8.0.0",
+        online: navigator.onLine,
+        authenticated: !!firebase.auth().currentUser,
+        errors: developerErrors,
+        date: new Date().toISOString()
+    };
+
+    try {
+        await navigator.clipboard.writeText(
+            JSON.stringify(report, null, 2)
+        );
+
+        developerToast("Звіт скопійовано");
+    } catch (error) {
+        developerToast("Не вдалося скопіювати звіт", false);
+    }
+}
+
+// INITIAL STATUS
+window.addEventListener("online", checkInternetStatus);
+window.addEventListener("offline", checkInternetStatus);
+
+
 async function deleteVideo(videoKey, videoURL) {
     if (!videoURL || !videoKey) {
         showNotificationModal();
@@ -4600,14 +5280,14 @@ async function deleteVideo(videoKey, videoURL) {
         }
 
         // 🔹 4. UI update
-        showNotificationModal();
-        message.innerHTML = "Відео успішно видалено.";
+        toast.style.border ="1px solid green";
+  showToast("Відео успішно видалено.");
         loadVideos();
 
     } catch (error) {
         console.error("Помилка при видаленні відео:", error);
-        showNotificationModal();
-        message.innerHTML = "Помилка: " + error.message;
+        toast.style.border ="1px solid red";
+  showToast("Помилка: " + error.message);
     }
 }
 async function migrateUsersToSearch() {
@@ -5243,10 +5923,8 @@ async function uploadVideo() {
 
           localStorage.removeItem("activeUpload");
 document.getElementById("upload-modal").style.display = "none";
-          showPopup();
-
-          document.getElementById("message-notification").innerHTML =
-            "Відео завантажено!";
+          toast.style.border ="1px solid green";
+  showToast("Відео завантажено!");
 
           progressContainer.style.display = "none";
 
@@ -5726,8 +6404,10 @@ async function uploadArchive() {
       createdAt: Date.now(),
       uid
     });
-
-    alert("Зашифровано і завантажено!");
+document.getElementById("archive-modal").style.display = "none";
+    toast.style.border ="1px solid green";
+  showToast("Архів успішно завантажено.");
+    loadSecureFiles();
   } catch (e) {
     console.error(e);
     alert("Помилка завантаження" + e.message);
@@ -7083,8 +7763,8 @@ async function deletePhoto(photoKey, photoURL, photoImages) {
         await database.ref(`photos/${photoKey}`).remove();
 
         // 4. Повідомлення
-        showNotificationModal();
-        message.innerHTML = "Фото успішно видалено.";
+        toast.style.border ="1px solid green";
+  showToast("Фото успішно видалено.");
 
         // 5. Оновлюємо галерею
         loadPhotos();
@@ -7092,9 +7772,8 @@ async function deletePhoto(photoKey, photoURL, photoImages) {
     } catch (error) {
         console.error("Помилка видалення фото:", error);
 
-        showNotificationModal();
-        message.innerHTML =
-            "Помилка при видаленні фото: " + error.message;
+        toast.style.border ="1px solid red";
+  showToast("Помилка при видаленні фото: " + error.message);
     }
               }
 function loadPhotoChannelSelect() {
@@ -7244,16 +7923,16 @@ async function uploadPhoto() {
             publishDate: currentDate
         });
 
-        showPopup();
-        message.innerHTML = "Фото завантажено!";
+        toast.style.border ="1px solid green";
+  showToast("Фото завантажено!");
         document.getElementById("upload-modal").style.display = "none";
 
         if (progressContainer) progressContainer.style.display = "none";
 
     } catch (err) {
         console.error(err);
-        showNotificationModal();
-        message.innerHTML = "Помилка: " + err.message;
+        toast.style.border ="1px solid red";
+  showToast("Помилка: " + err.message);
     }
 }
 function showPopup() {
@@ -7389,6 +8068,7 @@ window.onload = function() {
         loadVideos();
         loadStories();
         loadNotifications();
+  loadInterestedVideos();
         loadPhotos();
         loadPopularVideos();
     };

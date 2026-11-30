@@ -125,6 +125,25 @@ const auth = firebase.auth();
 const database = firebase.database();
 const message = document.getElementById("message");
 const notification = document.getElementById("notification-modal");
+let toastTimer = null;
+const toast = document.getElementById("vv-toast");
+function showToast(message, duration = 2500) {
+
+  if (!toast) {
+    console.error("Toast element not found!");
+    return;
+  }
+
+  clearTimeout(toastTimer);
+
+  toast.textContent = message;
+
+  toast.classList.add("show");
+
+  toastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, duration);
+}
 function showNotificationAIModal() {
   notificationAI.style.display = "flex";
 }
@@ -236,6 +255,69 @@ const randomComments = [
   "Підтримую 💪🔥",
   "Топчик!⭐😎"
 ];
+const videoTitle = document.getElementById("vv-video-info");
+const logo = document.getElementById("logo");
+const logoText = document.getElementById("logo-text");
+const beta = document.getElementById("beta");
+const link = document.getElementById("link");
+let currentAuthorUid = null;
+function updateLinkWidth() {
+    const link = document.getElementById("link");
+    const logo = document.getElementById("logo");
+    const logoText = document.getElementById("logo-text");
+    const beta = document.getElementById("beta");
+    const vTitle = document.getElementById("vv-video-info");
+
+    const scrolled = document.getElementById("video-info")
+    .getBoundingClientRect().top <= 0;
+
+    const activeElements = scrolled
+        ? [vTitle]
+        : [logo, logoText, beta];
+
+    const contentWidth = activeElements.reduce((total, element) => {
+        return total + (element ? element.getBoundingClientRect().width : 0);
+    }, 0);
+
+    const style = getComputedStyle(link);
+    const padding = parseFloat(style.paddingLeft) +
+                    parseFloat(style.paddingRight);
+
+    link.style.width = `${contentWidth + padding}px`;
+}
+function updateVideoHeader(videoTitle) {
+    document.getElementById("vv-video-title").textContent =
+        videoTitle || "";
+}
+// Обробка прокручування
+let lastScrolled = null;
+  
+
+window.addEventListener("scroll", () => {
+    const scrolled = document.getElementById("video-info")
+    .getBoundingClientRect().top <= 0;
+
+    if (scrolled === lastScrolled) return;
+
+    lastScrolled = scrolled;
+
+    logo?.classList.toggle("hidden", scrolled);
+    logoText?.classList.toggle("hidden", scrolled);
+    beta?.classList.toggle("hidden", scrolled);
+    videoTitle?.classList.toggle("hidden", !scrolled);
+
+    if (link) {
+        link.href = scrolled ? "#video-player" : "index.html";
+    }
+
+    // Оновлюємо ширину посилання
+    requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+        updateLinkWidth();
+    });
+});
+
+}, { passive: true });
 function insertRandomComment(videoKey) {
   const inputId = `comment-input-${videoKey}`;
   const input = document.getElementById(inputId);
@@ -378,6 +460,7 @@ if (!videoKey) {
   showNotFound();
   throw new Error("No video key");
 }
+
   function renderCommentSection(videoData, videoKey) {
   const root = document.getElementById("comments-root");
 
@@ -611,12 +694,13 @@ database.ref("videos/" + videoKey).once("value").then(async snapshot => {
 
     videoPlayer.oncontextmenu = null;
   }
-
+currentAuthorUid = video.authorUid;
   // -------------------------------
   // Коментарі та схожі відео
   // -------------------------------
   renderCommentSection(currentVideo, videoKey);
   loadSimilarVideos(video);
+  updateVideoHeader(video.title);
 }).catch(err => {
   console.error("Помилка завантаження відео:", err);
   showNotFound();
@@ -717,8 +801,8 @@ document.addEventListener("click", () => {
 
 // =================== LOAD COMMENTS ===================
 
-async function loadComments(videoKey, videoOwnerEmail) {
-    const commentsContainer = document.getElementById(`comments-${videoKey}`);
+async function loadComments(videoKey, videoOwnerEmail) {    
+  const commentsContainer = document.getElementById(`comments-${videoKey}`);
     if (!commentsContainer) return;
 
     commentsContainer.innerHTML = "";
@@ -735,11 +819,11 @@ async function loadComments(videoKey, videoOwnerEmail) {
     }
 
     const videoKeyLocal = getVideoKey(videoKey);
-    const children = Object.values(snapshot.val() || {});
+    const children = Object.entries(snapshot.val() || {});
 
     const fragment = document.createDocumentFragment();
 
-    for (const data of children) {
+    for (const [commentKey, data] of children) {
 
         if (
             data.isPrivate &&
@@ -909,8 +993,23 @@ userEl.onclick = () => {
 
             showModalBlocked();
         });
+const deleteComment = document.createElement("button");
+        deleteComment.className = "delete-button";
 
+        deleteComment.innerHTML = `
+            <span style="display:flex;align-items:center;gap:6px;">
+                <i class="material-symbols">delete</i>
+                <p>Видалити</p>
+            </span>
+        `;
+
+        deleteComment.addEventListener("click", () => {
+
+
+            showDeleteCommentModal(commentKey, videoKey);
+        });
         actionMenu.appendChild(blockUser);
+      actionMenu.appendChild(deleteComment);
         textContainer.appendChild(actionMenu);
 
         // =================== ASSEMBLE ===================
@@ -925,8 +1024,44 @@ userEl.onclick = () => {
     commentsContainer.appendChild(fragment);
     applyTranslations();
 }
+let commentToDelete = null;
+let ownerVideo = null;
+function showDeleteCommentModal(commentKey, videoKey) {
+    commentToDelete = commentKey;
+  ownerVideo = videoKey;
+    document.getElementById("delete-comment-modal").style.display = "flex";
+}
+async function deleteComment() {
+    if (!commentToDelete) return;
+const uid = firebase.auth().currentUser.uid;
+    try {
+      const videoRef = database.ref(`videos/${ownerVideo}`);
+        const videoSnapshot = await videoRef.once("value");
+        const commentRef = database.ref(`comments/${commentToDelete}`);
+        const snapshot = await commentRef.once("value");
 
+        if (!snapshot.exists()) {
+            alert("Коментар не знайдено.");
+            return;
+        }
 
+        const commentData = snapshot.val();
+        const videoData = videoSnapshot.val();
+        // Перевіряємо, чи є поточний користувач автором
+      
+
+        await commentRef.remove();
+
+        document.getElementById("delete-comment-modal").style.display = "none";
+        commentToDelete = null;
+
+    } catch (error) {
+        console.error("Помилка видалення коментаря:", error);
+    }
+}
+function closeDeleteCommentModal() {
+  document.getElementById("delete-comment-modal").style.display = "none";
+}
 // =================== MODAL ===================
 
 function showModalBlocked() {
@@ -1199,9 +1334,8 @@ document.getElementById('saveVideoBtn').addEventListener('click', async () => {
     });
 
     if (alreadySaveVideo) {
-      showPopup();
-      document.getElementById("message-notification").innerHTML =
-        "Ви вже зберегли це відео.";
+      toast.style.border = "1px solid red";
+showToast("Ви вже зберегли це відео.");
       return;
     }
 
@@ -1214,10 +1348,8 @@ document.getElementById('saveVideoBtn').addEventListener('click', async () => {
       createdAt: Date.now()
     });
 
-    showPopup();
-
-    document.getElementById("message-notification").innerHTML =
-      "Відео збережено.";
+     toast.style.border = "1px solid green";
+showToast("Відео збережено.");
 
     updateSaveVideoUI(videoKey);
 
@@ -1249,10 +1381,8 @@ document.getElementById('repostBtn').addEventListener('click', async () => {
         });
 
         if (alreadyReposted) {
-            showPopup();
-
-            document.getElementById("message-notification").innerHTML =
-                "Ви вже зробили репост цього відео.";
+            toast.style.border ="1px solid red";
+  showToast("Ви вже зробили репост цього відео.");
 
             return;
         }
@@ -1280,10 +1410,8 @@ document.getElementById('repostBtn').addEventListener('click', async () => {
         }
 
         // Сповіщення тому, хто зробив репост
-        showPopup();
-
-        document.getElementById("message-notification").innerHTML =
-            "Репост зроблено.";
+        toast.style.border ="1px solid green";
+  showToast("Репост зроблено.");
 
         // Оновлюємо кнопку
         updateRepostUI(videoKey);
@@ -1291,10 +1419,9 @@ document.getElementById('repostBtn').addEventListener('click', async () => {
     } catch (e) {
         console.error("REPOST_ERROR:", e);
 
-        showPopup();
-
-        document.getElementById("message-notification").innerHTML =
-            "Не вдалося зробити репост.";
+        
+            toast.style.border ="1px solid red";
+  showToast("Не вдалося зробити репост.");
     }
 });
 
@@ -1620,8 +1747,8 @@ document.getElementById('popularBtn').addEventListener('click', async () => {
     });
 
     celebrate();
-    showPopup();
-    setBoost("uk", newCount);
+    toast.style.border = "1px solid green";
+showToast(document.getElementById("boostText").innerText);
 
   } catch (e) {
     console.error("Помилка:", e);
@@ -1648,7 +1775,6 @@ document.getElementById('shareBtn').addEventListener('click', async () => {
     alert('Ваш браузер не підтримує цю функцію');
   }
 });
-const video = document.getElementById('video-player');
 const canvas = document.getElementById('video-canvas');
 const container = document.getElementById('player-container');
 const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -1697,55 +1823,157 @@ function updateAmbientBackground() {
     animationFrameId = requestAnimationFrame(updateAmbientBackground);
 }
 
-// Запускаємо аналіз, коли відео починає грати
-video.addEventListener('play', () => {
-    updateAmbientBackground();
+
+const controls = document.getElementById("vv-controls");
+const playPause = document.getElementById("playPause");
+const centerPlay = document.getElementById("vv-center-play");
+const seekBar = document.getElementById("seekBar");
+const currentTime = document.getElementById("currentTime");
+const duration = document.getElementById("duration");
+const mute = document.getElementById("mute");
+const volume = document.getElementById("volume");
+const fullscreen = document.getElementById("fullscreen");
+const loading = document.getElementById("vv-loading");
+
+function formatTime(seconds) {
+    if (!Number.isFinite(seconds)) return "0:00";
+
+    const min = Math.floor(seconds / 60);
+    const sec = Math.floor(seconds % 60);
+
+    return `${min}:${String(sec).padStart(2, "0")}`;
+}
+
+function togglePlay() {
+    if (videoPlayer.paused) {
+        videoPlayer.play().catch(console.error);
+    } else {
+        videoPlayer.pause();
+    }
+}
+
+playPause.addEventListener("click", togglePlay);
+centerPlay.addEventListener("click", togglePlay);
+
+videoPlayer.addEventListener("click", togglePlay);
+
+videoPlayer.addEventListener("play", () => {
+    playPause.innerHTML =
+        '<i class="material-symbols">pause</i>';
+
+    centerPlay.style.display = "none";
 });
 
-// Зупиняємо аналіз, коли відео на паузі, щоб не витрачати ресурси
-video.addEventListener('pause', () => {
-    cancelAnimationFrame(animationFrameId);
+videoPlayer.addEventListener("pause", () => {
+    playPause.innerHTML =
+        '<i class="material-symbols">play_arrow</i>';
+
+    centerPlay.style.display = "block";
 });
 
-video.addEventListener('ended', () => {
-    cancelAnimationFrame(animationFrameId);
+videoPlayer.addEventListener("loadedmetadata", () => {
+    duration.textContent = formatTime(videoPlayer.duration);
 });
-document.addEventListener("DOMContentLoaded", () => {
-  const video = document.getElementById("video-player");
-  const playPause = document.getElementById("playPause");
-  const seek = document.getElementById("seek");
-  const time = document.getElementById("time");
-  const fullscreen = document.getElementById("fullscreen");
 
-  // Відео з Firebase
-  const videoKey = new URLSearchParams(window.location.search).get("key");
-  firebase.database().ref("videos/" + videoKey).once("value")
-    .then(snapshot => {
-      const data = snapshot.val();
-      if (data && data.url) {
-        video.src = data.url;  // підставляємо реальний URL з Firebase
-      }
-    });
+videoPlayer.addEventListener("timeupdate", () => {
+    currentTime.textContent = formatTime(videoPlayer.currentTime);
 
-  // Кнопки
-  playPause.onclick = () => video.paused ? video.play() : video.pause();
-  video.onplay = () => playPause.textContent = "❚❚";
-  video.onpause = () => playPause.textContent = "►";
+    if (Number.isFinite(videoPlayer.duration) && videoPlayer.duration > 0) {
+        seekBar.value = videoPlayer.currentTime / videoPlayer.duration * 100;
+    }
+});
 
-  video.ontimeupdate = () => {
-    const progress = (video.currentTime / video.duration) * 100;
-    seek.value = progress;
-    time.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
-  };
-  seek.oninput = () => video.currentTime = (seek.value/100) * video.duration;
+seekBar.addEventListener("input", () => {
+    if (Number.isFinite(videoPlayer.duration)) {
+        videoPlayer.currentTime = videoPlayer.duration * seekBar.value / 100;
+    }
+});
 
-  fullscreen.onclick = () => {
-    if(!document.fullscreenElement) video.parentElement.requestFullscreen();
-    else document.exitFullscreen();
-  };
+mute.addEventListener("click", () => {
+    videoPlayer.muted = !videoPlayer.muted;
 
-  function formatTime(s) {
-    const m = Math.floor(s/60), sec = Math.floor(s%60);
-    return `${m}:${sec.toString().padStart(2,"0")}`;
-  }
+    mute.innerHTML = videoPlayer.muted
+        ? '<i class="material-symbols">volume_off</i>'
+        : '<i class="material-symbols">volume_up</i>';
+});
+
+volume.addEventListener("input", () => {
+    videoPlayer.volume = Number(volume.value);
+    videoPlayer.muted = videoPlayer.volume === 0;
+});
+
+videoPlayer.addEventListener("volumechange", () => {
+    mute.innerHTML = videoPlayer.muted || videoPlayer.volume === 0
+        ? '<i class="material-symbols">volume_off</i>'
+        : '<i class="material-symbols">volume_up</i>';
+});
+
+fullscreen.addEventListener("click", async () => {
+    try {
+        const videoContainer = document.getElementById("video-container");
+
+        if (!document.fullscreenElement) {
+            await videoContainer.requestFullscreen();
+
+            const isVertical = video.videoHeight > video.videoWidth;
+
+            videoContainer.classList.toggle("vertical-fullscreen", isVertical);
+            videoContainer.classList.toggle("horizontal-fullscreen", !isVertical);
+
+            if (screen.orientation?.lock) {
+                try {
+                    await screen.orientation.lock(
+                        isVertical ? "portrait" : "landscape"
+                    );
+                } catch (error) {
+                    console.warn("Orientation lock:", error);
+                }
+            }
+        } else {
+            await document.exitFullscreen();
+        }
+    } catch (error) {
+        console.error("Fullscreen error:", error);
+    }
+});
+
+document.addEventListener("fullscreenchange", () => {
+    const videoContainer = document.getElementById("video-container");
+
+    if (!document.fullscreenElement) {
+        videoContainer.classList.remove(
+            "vertical-fullscreen",
+            "horizontal-fullscreen"
+        );
+
+        if (screen.orientation?.unlock) {
+            screen.orientation.unlock();
+        }
+    }
+});
+document.addEventListener("fullscreenchange", () => {
+    fullscreen.innerHTML = document.fullscreenElement
+        ? '<i class="material-symbols">fullscreen_exit</i>'
+        : '<i class="material-symbols">fullscreen</i>';
+});
+
+videoPlayer.addEventListener("waiting", () => {
+    loading.style.display = "flex";
+});
+
+videoPlayer.addEventListener("playing", () => {
+    loading.style.display = "none";
+});
+
+videoPlayer.addEventListener("canplay", () => {
+    loading.style.display = "none";
+});
+
+videoPlayer.addEventListener("error", () => {
+    loading.style.display = "none";
+    console.error("Video playback error:", videoPlayer.error);
+});
+
+videoPlayer.addEventListener("ended", () => {
+    centerPlay.style.display = "block";
 });

@@ -33,13 +33,18 @@
 </head>
 <body>
 
-<nav>
+<nav class="nav">
+  <div class="nav-blur"></div>
   <a class="back" href="index.html">
         <i class="material-symbols">arrow_back_ios_new</i>
     </a>
-  <a href="index.html">
+  <a id="link">
     <img id="logo" src="VideoVortex_logo.ico" style="height:50px;width:50px;border-radius:50%;">
     <h1 style="padding-left:5px;" id="logo-text">VideoVortex</h1>
+        <div id="vv-author" class="hidden">
+        <div id="vv-author-avatar"></div>
+        <span id="vv-author-name"></span>
+    </div>
   </a>
 </nav>
     <ios-modal id="block-user-modal">
@@ -75,7 +80,7 @@
     <button id="agree-btn" onclick="closeNotificationModal()">ОК</button>
     </div>
     </div>
-<div class="profile-header">
+<div id="profile-header" class="profile-header">
   <div class="avatar" id="avatar">?</div>
   <div>
     <h2 id="userName">Завантаження...</h2>
@@ -131,8 +136,10 @@
   <div id="reposts" class="tabcontent">
   <div id="repost-gallery"></div>
   </div>
+  <div id="vv-toast" class="vv-toast"></div>
 <script src="i18n.js"></script>
 <script>
+  
   document.addEventListener("DOMContentLoaded", () => {
     const logo = document.getElementById("logo");
     const logoText = document.getElementById("logo-text");
@@ -234,6 +241,36 @@ const avatar = document.getElementById("avatar");
   let realBlockedUserName = "";
   let isAnonymous = false;
 let nameAccount = "";
+  let isFrozen = null;
+  let toastTimer = null;
+const toast = document.getElementById("vv-toast");
+function showToast(message, duration = 2500) {
+
+  if (!toast) {
+    console.error("Toast element not found!");
+    return;
+  }
+
+  clearTimeout(toastTimer);
+
+  toast.textContent = message;
+
+  toast.classList.add("show");
+
+  toastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, duration);
+  }
+  function getInitials(name) {
+  if (!name) return "?";
+
+  const parts = name.trim().split(" ");
+
+  if (parts.length === 1) return parts[0][0].toUpperCase();
+
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
 function sanitizeHTML(str) {
     const div = document.createElement("div");
     div.innerText = str;
@@ -264,195 +301,359 @@ async function isUserBlockedByMe(targetUid) {
   }
 
 }
+  const authorBlock = document.getElementById("vv-author");
+const logo = document.getElementById("logo");
+const logoText = document.getElementById("logo-text");
+const link = document.getElementById("link");
+let currentAuthorUid = null;
+async function didUserBlockMe(targetUid) {
+    const me = firebase.auth().currentUser;
+
+    if (!me || !targetUid) return false;
+
+    try {
+        const snap = await database
+            .ref(`users/${targetUid}/blockedUsers/${me.uid}`)
+            .once("value");
+
+        const isBlocked = snap.exists();
+
+        if (isBlocked) {
+            clearFeedCache();
+        }
+
+        return isBlocked;
+
+    } catch (error) {
+        console.error("didUserBlockMe error:", error);
+        return false;
+    }
+}
 
 function clearFeedCache() {
-  Object.keys(localStorage)
-    .filter(k => k.startsWith("video_cache_"))
-    .forEach(k => localStorage.removeItem(k));
-}
-
-async function didUserBlockMe(targetUid) {
-
-  const me = firebase.auth().currentUser;
-
-  if (!me) return false;
-  if (!targetUid) return false;
-
-  try {
-
-    const snap = await database
-      .ref(`users/${targetUid}/blockedUsers/${me.uid}`)
-      .once("value");
-
-    const isBlocked = snap.exists();
-
-    if (isBlocked) {
-      clearFeedCache(); // 👈 ОЦЕ ТІЛЬКИ ТУТ
-    }
-
-    return isBlocked;
-
-  } catch {
-    return false;
+    Object.keys(localStorage)
+        .filter(key => key.startsWith("video_cache_"))
+        .forEach(key => localStorage.removeItem(key));
   }
+function updateLinkWidth() {
+    const link = document.getElementById("link");
+    const profileHeader = document.getElementById("profile-header");
+
+    if (!link || !profileHeader) return;
+
+    const logo = document.getElementById("logo");
+    const logoText = document.getElementById("logo-text");
+    const author = document.getElementById("vv-author");
+
+    const scrolled =
+        profileHeader.getBoundingClientRect().top <= 0;
+
+    const activeElements = scrolled
+        ? [author]
+        : [logo, logoText];
+
+    const contentWidth = activeElements.reduce((total, element) => {
+        return total + (
+            element ? element.getBoundingClientRect().width : 0
+        );
+    }, 0);
+
+    const style = getComputedStyle(link);
+
+    const padding =
+        parseFloat(style.paddingLeft || 0) +
+        parseFloat(style.paddingRight || 0);
+
+    link.style.width = `${contentWidth + padding}px`;
 }
+function updateProfileHeader(
+    profileName,
+    profileAvatar,
+    profileColor,
+    blockedMeProfile = false,
+    translationKey = null
+) {
+    const nameElement = document.getElementById("vv-author-name");
+    const avatar = document.getElementById("vv-author-avatar");
 
-function getInitials(name) {
-  if (!name) return "?";
+    if (!nameElement || !avatar) return;
 
-  const parts = name.trim().split(" ");
-
-  if (parts.length === 1) return parts[0][0].toUpperCase();
-
-  return (parts[0][0] + parts[1][0]).toUpperCase();
-}
-
-let isHiddenAccount = false;
-  
-async function loadProfile() {
-  try {
-    // MODERATION
-    const snapModeration = await database
-      .ref(`moderation/users/${blockedUserUid}`)
-      .once("value");
-
-    const dataModeration = snapModeration.val() || {};
-    const isFrozen = dataModeration.status === "frozen_soft";
-
-    // PUBLIC PROFILE
-    const snap = await database
-      .ref(`publicUsers/${blockedUserUid}`)
-      .once("value");
-
-    const data = snap.val();
-
-    if (!snap.exists() || !data) {
-      avatar.style.backgroundImage = "";
-      avatar.textContent = "?";
-      userName.textContent = "Невідомий користувач";
-      isHiddenAccount = true;
-      return;
-    }
-
-    // ANONYMOUS STATUS
-    isAnonymous = data.status === "hidden";
-
-    // NAME
-    const name = `${data.name || "Користувач"} ${data.supername || ""}`.trim();
-
-    if (isAnonymous) {
-      nameAccount = "Прихований користувач";
+    if (translationKey) {
+        nameElement.setAttribute("data-i18n", translationKey);
+        nameElement.textContent = profileName || "";
     } else {
-      nameAccount = name;
+        nameElement.removeAttribute("data-i18n");
+        nameElement.textContent = profileName || "Користувач";
     }
 
-    // BLOCK CHECK
-    if (blockedUserUid) {
-      const blockedMeProfile = await didUserBlockMe(blockedUserUid);
-
-      if (blockedMeProfile) {
-        avatar.style.backgroundImage = "";
-        avatar.style.background = data.color || "#ccc";
-        avatar.textContent = "❌";
-
-        userName.textContent = "Акаунт не знайдено";
-        userName.setAttribute("data-i18n", "account-not-found");
-
-        applyTranslations();
-
-        isHiddenAccount = true;
+    if (blockedMeProfile) {
+        avatar.textContent = "❌"
+        avatar.style.background = profileColor || "";
         return;
-      }
     }
+if (isFrozen) {
+            avatar.style.backgroundImage = "";
+            avatar.style.background = profileColor || "";
+            avatar.textContent = "👻";
 
-    // VERIFIED BADGE
-    const verifiedBadge = data.owner === true && data.verifiedBadge
-      ? `<img class="adaptive-stroke" src="${sanitizeHTML(data.verifiedBadge)}">`
-      : "";
+        } else if (isAnonymous) {
+            avatar.style.backgroundImage = "";
+            avatar.style.background = profileColor || "";
+            avatar.innerHTML = `
+                <span class="material-symbols">domino_mask</span>
+            `;
 
-    // USER NAME
-    userName.innerHTML = isFrozen
-      ? "❄️ Видалений акаунт"
-      : isAnonymous
-        ? "Прихований користувач"
-        : sanitizeHTML(name) + verifiedBadge;
-
-    if (isFrozen) {
-      userName.setAttribute("data-i18n", "account-frozen");
-      applyTranslations();
-    }
-
-    if (isAnonymous) {
-      userName.setAttribute("data-i18n", "account-hidden");
-      applyTranslations();
-    }
-
-    // AVATAR
-    if (isFrozen) {
-      avatar.style.backgroundImage = "";
-      avatar.style.background = data.color || "#ccc";
-      avatar.textContent = "👻";
-
-    } else if (isAnonymous) {
-      avatar.style.backgroundImage = "";
-      avatar.style.background = data.color || "#ccc";
-      avatar.innerHTML = `
-        <span class="material-symbols">domino_mask</span>
-      `;
-
-    } else if (data.avatarId) {
-      try {
-        const url = await firebase
-          .storage()
-          .ref(`avatars/${data.avatarId}.webp`)
-          .getDownloadURL();
-
-        avatar.style.backgroundImage = `url("${url}")`;
+  } else if (profileAvatar) {
+        avatar.style.backgroundImage = `url("${profileAvatar}")`;
         avatar.style.backgroundSize = "cover";
         avatar.style.backgroundPosition = "center";
+        avatar.style.backgroundColor = "transparent";
         avatar.textContent = "";
 
-      } catch (e) {
+    } else {
         avatar.style.backgroundImage = "";
-        avatar.style.background = data.color || "#ccc";
-        avatar.textContent = getInitials(name);
-      }
+        avatar.style.display = "flex";
+        avatar.style.alignItems = "center";
+        avatar.style.justifyContent = "center";
+        avatar.style.background = profileColor || "";
+        avatar.style.color = "#FFFFFF";
+        avatar.style.fontSize = "17px";
+        avatar.style.fontWeight = "600";
+        avatar.style.textAlign = "center";
 
-    } else {
-      avatar.style.backgroundImage = "";
-      avatar.style.background = data.color || "#ccc";
-      avatar.textContent = getInitials(name);
+        avatar.textContent = getInitials(profileName);
     }
 
-    // WALLPAPER
-    if (!data.wallpaperId) {
-      backgroundProfile.style.backgroundImage = "";
+    if (translationKey) {
+        applyTranslations();
+    }
+}
+// Обробка прокручування
+let lastScrolled = null;
 
-    } else {
-      try {
-        const urlWallpaper = await firebase
-          .storage()
-          .ref(`wallpapers/${data.wallpaperId}.webp`)
-          .getDownloadURL();
+window.addEventListener("scroll", () => {
+    const profileHeader = document.getElementById("profile-header");
 
-        backgroundProfile.style.backgroundImage = `url("${urlWallpaper}")`;
-        backgroundProfile.style.backgroundSize = "cover";
-        backgroundProfile.style.backgroundPosition = "center";
+    if (!profileHeader) return;
 
-      } catch (e) {
-        backgroundProfile.style.backgroundImage = "";
-      }
+    const link = document.getElementById("link");
+    const logo = document.getElementById("logo");
+    const logoText = document.getElementById("logo-text");
+    const authorBlock = document.getElementById("vv-author");
+
+    const scrolled =
+        profileHeader.getBoundingClientRect().top <= 0;
+
+    if (scrolled === lastScrolled) return;
+
+    lastScrolled = scrolled;
+
+    logo?.classList.toggle("hidden", scrolled);
+    logoText?.classList.toggle("hidden", scrolled);
+    authorBlock?.classList.toggle("hidden", !scrolled);
+
+    if (link) {
+        link.href = scrolled
+            ? "#"
+            : "index.html";
     }
 
-  } catch (e) {
-    console.error("loadProfile error:", e);
+    requestAnimationFrame(() => {
+        requestAnimationFrame(updateLinkWidth);
+    });
+});
 
-    if (!isHiddenAccount) {
-      avatar.style.backgroundImage = "";
-      avatar.textContent = "⚠️";
-      userName.textContent = "Помилка завантаження " + e.message;
-    }
+
+
+let isHiddenAccount = false;
+
+async function loadProfile() {
+    try {
+        // MODERATION
+        const snapModeration = await database
+            .ref(`moderation/users/${blockedUserUid}`)
+            .once("value");
+
+        const dataModeration = snapModeration.val() || {};
+        isFrozen = dataModeration.status === "frozen_soft";
+
+        // PUBLIC PROFILE
+        const snap = await database
+            .ref(`publicUsers/${blockedUserUid}`)
+            .once("value");
+
+        const data = snap.val();
+
+        if (!snap.exists() || !data) {
+            avatar.style.backgroundImage = "";
+            avatar.textContent = "?";
+            userName.textContent = "Невідомий користувач";
+
+            isHiddenAccount = true;
+            return;
+        }
+
+        // ANONYMOUS STATUS
+        isAnonymous = data.status === "hidden";
+
+        // NAME
+        const name =
+            `${data.name || "Користувач"} ${data.supername || ""}`.trim();
+
+        if (isAnonymous) {
+            nameAccount = "Прихований користувач";
+        } else {
+            nameAccount = name;
+        }
+
+        // BLOCK CHECK
+        if (blockedUserUid) {
+            blockedMeProfile = await didUserBlockMe(blockedUserUid);
+
+            if (blockedMeProfile) {
+                avatar.textContent = "❌";
+                avatar.style.background = data.color;
+              
+                userName.setAttribute(
+                    "data-i18n",
+                    "account-not-found"
+                );
+
+                updateProfileHeader(
+    "Акаунт не знайдено",
+    null,
+    data.color,
+    true,
+    "account-not-found"
+);
+
+                applyTranslations();
+
+                isHiddenAccount = true;
+                return;
+            }
   }
+
+        // VERIFIED BADGE
+        const verifiedBadge =
+            data.owner === true && data.verifiedBadge
+                ? `<img class="adaptive-stroke" src="${sanitizeHTML(data.verifiedBadge)}">`
+                : "";
+
+        // USER NAME
+        userName.innerHTML = isFrozen
+            ? "❄️ Видалений акаунт"
+            : isAnonymous
+                ? "Прихований користувач"
+                : sanitizeHTML(name) + verifiedBadge;
+
+        if (isFrozen) {
+            userName.setAttribute("data-i18n", "account-frozen");
+            applyTranslations();
+        }
+
+        if (isAnonymous) {
+            userName.setAttribute("data-i18n", "account-hidden");
+            applyTranslations();
+        }
+
+        // AVATAR
+        let profileAvatarUrl = null;
+
+        if (isFrozen) {
+            avatar.style.backgroundImage = "";
+            avatar.style.background = data.color || "";
+            avatar.textContent = "👻";
+updateProfileHeader(
+    "❄️ Видалений акаунт",
+    null,
+    data.color,
+    false,
+    "account-frozen"
+);
+        } else if (isAnonymous) {
+            avatar.style.backgroundImage = "";
+            avatar.style.background = data.color || "";
+            avatar.innerHTML = `
+                <span class="material-symbols">domino_mask</span>
+            `;
+updateProfileHeader(
+    "Прихований користувач",
+    null,
+    data.color,
+    false,
+    "account-hidden"
+);
+        } else if (data.avatarId) {
+            try {
+                profileAvatarUrl = await firebase
+                    .storage()
+                    .ref(`avatars/${data.avatarId}.webp`)
+                    .getDownloadURL();
+
+                avatar.style.backgroundImage =
+                    `url("${profileAvatarUrl}")`;
+
+                avatar.style.backgroundSize = "cover";
+                avatar.style.backgroundPosition = "center";
+                avatar.textContent = "";
+
+            } catch (e) {
+                avatar.style.backgroundImage = "";
+                avatar.style.background = data.color || "#ccc";
+                avatar.textContent = getInitials(name);
+            }
+
+        } else {
+            avatar.style.backgroundImage = "";
+            avatar.style.background = data.color || "#ccc";
+            avatar.textContent = getInitials(name);
+        }
+
+        // WALLPAPER
+        if (!data.wallpaperId) {
+            backgroundProfile.style.backgroundImage = "";
+
+        } else {
+            try {
+                const urlWallpaper = await firebase
+                    .storage()
+                    .ref(`wallpapers/${data.wallpaperId}.webp`)
+                    .getDownloadURL();
+
+                backgroundProfile.style.backgroundImage =
+                    `url("${urlWallpaper}")`;
+
+                backgroundProfile.style.backgroundSize = "cover";
+                backgroundProfile.style.backgroundPosition = "center";
+
+            } catch (e) {
+                backgroundProfile.style.backgroundImage = "";
+            }
+        }
+
+        // PROFILE HEADER
+        updateProfileHeader(
+            nameAccount,
+            profileAvatarUrl,
+            data.color,
+            false
+        );
+
+    } catch (e) {
+        console.error("loadProfile error:", e);
+
+        if (!isHiddenAccount) {
+            avatar.style.backgroundImage = "";
+            avatar.textContent = "⚠️";
+            userName.textContent = "Помилка завантаження " + e.message;
+        }
+
+    } finally {
+        requestAnimationFrame(() => {
+            updateLinkWidth();
+        });
+    }
 }
 async function loadVideos() {
   const videoGallery = document.getElementById("video-gallery");
@@ -500,10 +701,11 @@ async function loadVideos() {
     img.onclick = () => {
       location.href = `video.html?key=${v.key}`;
     };
-const title = document.createElement("span");
-    title.src = v.title;
     container.appendChild(img);
+const title = document.createElement("div");
+    title.src = v.title;
     container.appendChild(title);
+    
     videoGallery.appendChild(container);
   }
 }
@@ -568,11 +770,13 @@ async function confirmBlockUser() {
             });
 
         closeBlockModal();
-        alert("Користувача заблоковано");
+      toast.style.border = "1px solid green";
+        showToast("Користувача заблоковано");
 
     } catch (e) {
         console.error("Помилка блокування користувача:", e);
-        alert("Не вдалося заблокувати користувача");
+      toast.style.border = "1px solid red";
+        showToast("Не вдалося заблокувати користувача");
     }
 }
 document.getElementById('shareBtn').addEventListener('click', async () => {
@@ -580,7 +784,8 @@ document.getElementById('shareBtn').addEventListener('click', async () => {
       const blockedMeProfile = await didUserBlockMe(blockedUserUid);
 
       if (blockedMeProfile) {
-        alert("Сталася Помилка.");
+        toast.style.border = "1px solid red";
+        showToast("Сталася Помилка.");
         return;
       }
     }

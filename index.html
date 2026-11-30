@@ -21,16 +21,6 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
   
     <script src="https://apis.google.com/js/api.js"></script>
-    <script type="module">
-  import { createFFmpeg, fetchFile } from "https://unpkg.com/@ffmpeg/ffmpeg@0.12.6/dist/ffmpeg.min.mjs";
-
-  window.ffmpeg = createFFmpeg({
-    log: true,
-    corePath: "https://unpkg.com/@ffmpeg/core@0.12.6/dist/ffmpeg-core.js"
-  });
-
-  window.fetchFile = fetchFile;
-</script>
         <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-JQTQ0P69EF"></script>
 <link rel="manifest" href="/VideoVortex/manifest.json">
@@ -125,19 +115,31 @@ if ("serviceWorker" in navigator) {
 
  <nav class="nav">
  
-        <div style="display: flex; align-items: center;">
+        <div class="nav-logo">
             <a href="#" id="open-menu" onclick="toggleSidebar()">
     <i class="material-symbols">menu</i>
 </a>
-<img src="VideoVortex_logo.ico" id="logo" style="height: 50px; width: 50px; border-radius: 50%;">
-            <a href="index.html">
-            <h1 style="padding-left: 5px;" id="logo-text">VideoVortex</h1><sup><div id="timer"></div></sup></a><sup><div id="timer"></div></sup></a>
+<img  src="VideoVortex_logo.ico" id="logo" style="height: 50px; width: 50px; border-radius: 50%;">
+            <a  href="index.html">
+            <h1 style="padding-left: 5px;" id="logo-text">VideoVortex</h1><sup><div id="timer"></div></sup></a>
+        </div>
+<div class="search" id="search" onclick="openSearch()">
+    <i id="search-button" class="material-symbols">search</i>
 
-        <button class="search" onclick="openSearch()">
-  <i class="material-symbols">search</i>
-</button>
+    <input
+        type="text"
+        id="search-input"
+        placeholder="Пошук..."
+        oninput="searchAll()"
+    >
+
+    <button id="close-search" type="button">
+        <i class="material-symbols">close</i>
+    </button>
 </div>
-    </div>
+
+</div>
+</div>
 <!-- CAMERA SCREEN -->
 <div id="story-camera" style="display:none; position:fixed; inset:0; background:black; z-index: 100000;">
 
@@ -176,29 +178,23 @@ if ("serviceWorker" in navigator) {
          style="position: fixed; inset: 0; display: none; width: 100%; height: 100%; z-index: 999;">
     </div>
 <input id="galleryInput" type="file" accept="image/*,video/*" hidden>
-        <div style="display: flex; gap: 15px; margin-left: auto;">
+        <div class="nav-a" style="display: flex; gap: 15px; margin-left: auto;">
                 <a href="#" class="notification" id="notification" onclick="showAccountNotificationsModal() "><i class="material-symbols">notifications</i></a>
            <a href="#" id="plus-desktop-button"><i class="material-symbols">add</i></a>
-            <a href="auth.html" id="auth-link">
+            <a  href="auth.html" id="auth-link">
                 <i class="material-symbols">account_circle</i><span data-i18n="signIn">Увійти</span>
             </a>
-            <a href="#" id="logout-link" style="display: none;">
+            <a  href="#" id="logout-link" style="display: none;">
                 <i class="material-symbols">logout</i><span class="icon-text">Вийти</span>
                 </a>
-            <a href="#" id="account-desktop-link" onclick="openAccountModal()" style="display: none;">
+            <a  href="#" id="account-desktop-link" onclick="openAccountModal()" style="display: none;">
                 <i class="material-symbols">person</i><span class="icon-text" id="email">Завантаження...</span>
             </a>
-                    <button data-i18n="installBtn" id="installBtn" style="display:none; width: 128px; right: 152px; position: fixed; top: 82px;">Встановити додаток</button>
+                    <button  data-i18n="installBtn" id="installBtn" style="display:none; width: 128px; right: 152px; position: fixed; top: 82px;">Встановити додаток</button>
         </div>
     </nav>
 
-    <div id="search-box" class="search-box-liquid-glass">
-  <input type="text" id="search-input" placeholder="Пошук..." oninput="searchAll()">
-
-  <button id="close-search" class="search-close">
-    <i class="material-symbols">close</i>
-  </button>
-     </div>
+    <div id="vv-toast" class="vv-toast"></div>
 <div id="rules-update-modal" class="ios-modal">
   <div class="ios-modal-content">
     <h2>🔔 Оновлені правила</h2>
@@ -675,38 +671,6 @@ if ("serviceWorker" in navigator) {
       </div>
     </div>
 </div>
-
-      <!-- Вкладка "Фото" -->
-      <div id="photo-tab" class="tab-content">
-<div class="upload-photo-form" id="upload-photo-form">
-            <h2 data-i18n="label-photo">Завантажити фото</h2>
-            <input type="text" id="photo-title" placeholder="Назва Фото">
-            <textarea id="photo-description" placeholder="Опис Фото"></textarea>
-            <p id="file-name" style="margin-top:10px; font-size:14px; color:#ccc;">Файл не вибрано</p>
-<label for="photo-file" class="photo-label">
-  <i class="material-symbols">cloud_upload</i><p data-i18n="label-photo">Завантажити фото</p>
-</label>
-<button id="openPhotoPicker" style="display: none;">📷 Додати фото</button>
-<input type="file" id="photo-file" accept="image/*" multiple>
-            <br>
-            <select id="photo-channel-select">
-  <option value="main" data-i18n="main-channel">Основний канал</option>
-  <option value="second" data-i18n="second-channel">Другий канал</option>
-</select>
-
-<span data-i18n="private-photo-checkbox">Приватне фото</span><label class="switch" for="private-photo-checkbox"><input type="checkbox" id="private-photo-checkbox"><span class="liquid-toggle" aria-hidden="true">
-    <span class="liquid-track"></span>
-    <span class="liquid-knob"></span></label>
-<br>
-            <div id="progress-photo-container" style="display: none; margin-top: 10px;">
-                <progress id="upload-photo-progress" value="0" max="100"></progress>
-                <span id="progressicon-photo-text">0%</span>
-            </div>
-            <button id="upload-button" onclick="uploadPhoto()">Завантажити</button>
-        </div>
-      </div>
-    </div>
-  </div>
 </div>
 <div class="notification-popup" id="notification-popup">
 <p id="message-notification"></p></div>
@@ -752,6 +716,96 @@ if ("serviceWorker" in navigator) {
     </div>
   </div>
 </div>
+
+
+<div id="developer-menu" class="developer-overlay">
+    <div class="developer-window">
+
+        <div class="developer-header">
+            <div>
+                <h2>VideoVortex <span>DEV</span></h2>
+                <small>Developer Center · 8.0.0</small>
+            </div>
+            <button onclick="closeDeveloperMenu()">×</button>
+        </div>
+
+        <div class="developer-status">
+            <div>
+                <strong>System Diagnostics</strong>
+                <small>Стан компонентів платформи</small>
+            </div>
+            <button onclick="runDiagnostics()">Перевірити все</button>
+        </div>
+
+        <div class="developer-section">
+            <h3>SYSTEM STATUS</h3>
+
+            <div class="developer-row">
+                <span>Інтернет</span>
+                <strong id="dev-internet">Перевірка...</strong>
+            </div>
+
+            <div class="developer-row">
+                <span>Realtime Database</span>
+                <strong id="dev-database">Не перевірено</strong>
+            </div>
+
+            <div class="developer-row">
+                <span>Authentication</span>
+                <strong id="dev-auth">Не перевірено</strong>
+            </div>
+
+            <div class="developer-row">
+                <span>Storage</span>
+                <strong id="dev-storage">Не перевірено</strong>
+            </div>
+        </div>
+
+        <div class="developer-section">
+            <h3>DEVELOPER TOOLS</h3>
+
+            <button class="developer-action" onclick="showSystemInfo()">
+                <span>ⓘ</span>
+                <div>
+                    <strong>System Information</strong>
+                    <small>Інформація про пристрій</small>
+                </div>
+            </button>
+
+            <button class="developer-action" onclick="showErrorLog()">
+                <span>⌘</span>
+                <div>
+                    <strong>Error Logger</strong>
+                    <small>Журнал помилок JavaScript</small>
+                </div>
+            </button>
+
+            <button class="developer-action" onclick="clearVVCache()">
+                <span>◈</span>
+                <div>
+                    <strong>Cache Manager</strong>
+                    <small>Очищення кешу платформи</small>
+                </div>
+            </button>
+
+            <button class="developer-action" onclick="copyDiagnostics()">
+                <span>▤</span>
+                <div>
+                    <strong>Export Diagnostics</strong>
+                    <small>Скопіювати звіт</small>
+                </div>
+            </button>
+        </div>
+
+        <div class="developer-footer">
+            VideoVortex Developer Mode
+            <span>8.0.0</span>
+        </div>
+
+    </div>
+</div>
+
+
 <div id="account-modal" class="modal-account-overlay">
   <div class="modal-window">
     <div class="modal-account-header">
@@ -908,10 +962,10 @@ if ("serviceWorker" in navigator) {
 </div>
         <div class="tab">
           <div class="tab-liquid-glass">
- <a class="tab-button-liquid-glass" href="#" id="all" onclick="All()">
+ <a class="tab-button-liquid-glass" href="#" id="all">
         <span data-i18n="all">Усі</span>
     </a>
-       <a href="#" id="popular" onclick="popular()">
+       <a href="#" id="popular">
 <span data-i18n="popular">Популярні</span>
         </a>
 
@@ -1086,7 +1140,20 @@ if ("serviceWorker" in navigator) {
   <input type="checkbox" id="anonymousProfile">
 </div>
   </div>
+          <div class="settings-card">
 
+<h3>Керування даними</h3>
+
+<button class="settings-item" id="export-comments">
+  <i class="material-symbols">download</i>
+  <p>Експортувати історію коментарів</p>
+</button>
+
+<button class="settings-item" id="export-videos">
+  <i class="material-symbols">folder_zip</i>
+  <p>Експортувати мої відео (ZIP)</p>
+</button>
+          </div>
   <!-- VIDEO -->
   <div class="settings-card" style="display: none;">
     <h3>Відео</h3>
@@ -1115,9 +1182,9 @@ if ("serviceWorker" in navigator) {
    <button class="settings-item" onclick="window.open('https://www.privat24.ua/send/klpqa', '_blank')"><i class="material-symbols">volunteer_activism</i>Підтримати проект</button>
       <button class="settings-item" onclick="window.open('https://app.notion.com/p/Privacy-Policy-VideoVortex-40cbeb28934880f5a922ef34e220f2a6?source=copy_link', '_blank')"><i class="material-symbols">security</i>Privacy Policy</button>
   </div>
-        <footer style=" position: relative;z-index: 1; text-align: center; justify-content: center; padding: 1px; background: rgb(26 26 26 / 68%); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 16px; box-shadow: 0 8px 32px rgb(0 0 0 / 20%); width: 97%; height: 20%;">
+        <footer id="app-version" style=" position: relative;z-index: 1; text-align: center; justify-content: center; padding: 1px; background-color: #17212b; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 16px; box-shadow: 0 8px 32px rgb(0 0 0 / 20%); width: 97%; height: 20%;">
                 <h3 data-i18n="application-version">Версія додатка:</h3>
-                <p>7.3.4</p>
+                <p>8.0.0</p>
         </footer>
         </div>
 <script src="i18n.js"></script>

@@ -12,6 +12,180 @@ button *,
 [role="button"] * {
     -webkit-tap-highlight-color: transparent !important;
 }
+html {
+    scroll-behavior: smooth;
+}
+
+/* ================================
+   АВАТАР АВТОРА
+================================ */
+
+#vv-author-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+
+    background: linear-gradient(
+        90deg,
+        rgba(42, 123, 155, 1) 0%,
+        rgba(87, 199, 133, 1) 50%,
+        rgba(237, 221, 83, 1) 100%
+    );
+}
+
+
+/* ================================
+   ПОСИЛАННЯ ЛОГОТИПА
+================================ */
+
+#link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+position: relative;
+    width: fit-content;
+    height: 50px;
+
+    padding: 0 10px;
+    box-sizing: border-box;
+
+    flex: 0 0 auto;
+
+    transition: width 0.3s ease;
+}
+
+
+/* ================================
+   АНІМАЦІЇ
+================================ */
+
+#logo,
+#logo-text,
+#beta,
+#vv-author {
+    transition:
+        opacity 0.3s ease,
+        transform 0.3s ease;
+}
+
+
+/* ================================
+   ЛОГОТИП
+================================ */
+
+#logo,
+#logo-text,
+#beta {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+
+/* ================================
+   АВТОР ПРОФІЛЮ
+================================ */
+
+#vv-author {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    width: max-content;
+    max-width: 65vw;
+    min-width: 0;
+
+    transform: translate(-50%, calc(-50% + 6px));
+
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    transition:
+        opacity 0.3s ease,
+        transform 0.3s ease,
+        visibility 0.3s ease;
+}
+
+
+/* ================================
+   ІМ'Я АВТОРА
+================================ */
+
+#vv-author-name {
+    display: block;
+
+    min-width: 0;
+    max-width: 100%;
+
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    font-size: 14px;
+}
+
+
+/* ================================
+   МОБІЛЬНІ ПРИСТРОЇ
+================================ */
+
+@media (max-width: 1024px) {
+    #vv-author {
+        max-width: 55vw;
+        gap: 5px;
+    }
+
+    #vv-author-name {
+        font-size: 14px;
+    }
+}
+
+
+/* ================================
+   ПРИХОВУВАННЯ ЛОГОТИПА
+================================ */
+
+#logo.hidden,
+#logo-text.hidden,
+#beta.hidden {
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+}
+
+
+/* ================================
+   ПОЯВА АВТОРА
+================================ */
+
+#vv-author:not(.hidden) {
+    opacity: 1;
+    visibility: visible;
+
+    transform: translate(-50%, -50%);
+
+    pointer-events: auto;
+}
+
+
+/* ================================
+   ПРИХОВУВАННЯ АВТОРА
+================================ */
+
+#vv-author.hidden {
+    opacity: 0;
+    visibility: hidden;
+
+    transform: translate(-50%, calc(-50% + 6px));
+
+    pointer-events: none;
+}
+
 body {
   touch-action: manipulation;
   color: #e9ecf1;
@@ -28,14 +202,44 @@ body {
 }
 nav {
     display: flex;
-    justify-content: left;
-    padding: 0px 20px;
-
+    justify-content: flex-start;
+    padding: 0 20px;
     border-radius: 16px;
     position: fixed;
     z-index: 100;
     width: 97%;
-        }
+    isolation: isolate;
+    background: transparent;
+}
+
+.nav-blur {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+
+    pointer-events: none;
+}
+.no-liquid-glass .nav-blur {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+  box-shadow: none !important;  
+}
+.no-liquid-glass .nav-blur::before {
+  background: #252b36 !important;
+}
+.no-liquid-glass .nav a {
+-webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-filter: none !important;
+  filter: none !important;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 18%) !important;
+  background: rgba(35, 40, 52, 0.97) !important;
+}
 nav a {
 height: 50px;
 align-items: center;
@@ -65,6 +269,41 @@ box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
 border: 1px solid rgba(255,255,255,0.08);
 
 transition: all 0.3s ease;
+}
+.vv-toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translate(-50%, 20px);
+
+  background: rgba(30, 30, 30, 0.92);
+  color: #fff;
+
+  padding: 12px 20px;
+  border-radius: 15px;
+
+  font-size: 14px;
+  font-weight: 500;
+
+  opacity: 0;
+  visibility: hidden;
+
+  z-index: 99999;
+
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease,
+    visibility 0.25s ease;
+
+  pointer-events: none;
+  max-width: calc(100% - 40px);
+  text-align: center;
+}
+
+.vv-toast.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
 }
         .profile-header {
     position: relative;
@@ -322,12 +561,23 @@ background: rgba(255,255,255,0.05);
   margin: 20px auto;
   text-align: left;
 }
-.video, .post {
-  background: rgba(0,0,0,0.7);
-  border-radius: 10px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-  padding: 10px;
-  margin-bottom: 10px;
+.video,
+.post {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+
+    background: rgba(0, 0, 0, 0.7);
+
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+
+    padding: 10px;
+    margin: 0 0 10px;
+
+    text-align: left;
 }
 .video img {
   width: 100%;
@@ -584,12 +834,25 @@ body.sleep-mode .profile-header {
   background-image: none !important;
 }
 
-
+.no-liquid-glass .nav-blur {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-filter: none !important;
+  filter: none !important;
+}
+.no-liquid-glass nav a {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-filter: none !important;
+  filter: none !important;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 18%) !important;
+  background: rgba(35, 40, 52, 0.97) !important;
+}
 /* =========================
    MOBILE
 ========================= */
 
-@media (max-width: 1024px) {
+@media (max-width: 600px) {
 
   .profile-header {
     height: 280px;
