@@ -7,6 +7,7 @@ button,
 button *,
 [role="button"],
 [role="button"] * {
+  cursor: pointer;
     -webkit-tap-highlight-color: transparent !important;
 }
 /* Стиль повзунка */
@@ -17,7 +18,41 @@ button *,
     width: 100%;
     min-width: 0;
 }
+.vv-toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translate(-50%, 20px);
 
+  background: rgba(30, 30, 30, 0.92);
+  color: #fff;
+
+  padding: 12px 20px;
+  border-radius: 15px;
+
+  font-size: 14px;
+  font-weight: 500;
+
+  opacity: 0;
+  visibility: hidden;
+
+  z-index: 9999999;
+
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease,
+    visibility 0.25s ease;
+
+  pointer-events: none;
+  max-width: calc(100% - 40px);
+  text-align: center;
+}
+
+.vv-toast.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
 .text-content {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -650,30 +685,228 @@ position: absolute;
     width: 10px;
     height: 10px;
 }
+
 .more-profile {
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    transition: all 0.3s ease;
-    box-shadow: 0 0 0 rgb(59 130 246 / 0%);
-    justify-content: center;
-    display: flex;
-    border-radius: 50px;
-    color: white;
-    background: linear-gradient( 145deg, rgba(75, 75, 85, 0.38), rgba(45, 45, 55, 0.48), rgba(25, 25, 32, 0.55) );
-    backdrop-filter: url(#displacementFilter) blur(3px) saturate(140%);
-    -webkit-backdrop-filter: blur(3px);
-    filter: url(#glass-distortion);
-    -webkit-filter: url(#glass-distortion);
+    position: absolute;
+    top: max(16px, env(safe-area-inset-top, 0px));
+    right: max(16px, env(safe-area-inset-right, 0px));
+
     width: 44px;
     height: 44px;
     padding: 0;
+
+    display: flex;
     align-items: center;
-    position: absolute;
-    top: 16px;
-    top: max(16px, env(safe-area-inset-top, 0px));
-    right: 16px;
-    right: max(16px, env(safe-area-inset-right, 0px));
+    justify-content: center;
+
+    overflow: hidden;
+    border-radius: 50px;
+    color: white;
     z-index: 10000;
- }
+    cursor: pointer;
+
+    background: linear-gradient(
+        145deg,
+        rgba(75, 75, 85, 0.38),
+        rgba(45, 45, 55, 0.48),
+        rgba(25, 25, 32, 0.55)
+    );
+
+    backdrop-filter: url(#displacementFilter) blur(3px) saturate(140%);
+    -webkit-backdrop-filter: blur(3px) saturate(140%);
+
+    border: 1px solid rgba(255,255,255,0.08);
+
+    transition:
+        width 0.08s ease,
+        height 0.08s ease,
+        border-radius 0.08s ease;
+}
+
+.more-profile.open {
+    width: var(--menu-width, 250px);
+    height: var(--menu-height, 220px);
+    border-radius: 22px;
+}
+
+.more-icon {
+    position: absolute;
+    top: 0;
+    right: 0;
+
+    width: 42px;
+    height: 42px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    z-index: 2;
+    cursor: pointer;
+
+    opacity: 1;
+    visibility: visible;
+
+    transition:
+        opacity 0.08s ease,
+        visibility 0.08s ease;
+}
+
+/* При відкритті меню ховаємо три крапки */
+.more-profile.open .more-icon {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+
+    background: rgba(0, 0, 0, 0.08);
+
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    z-index: 9998;
+
+    transition:
+        opacity 0.08s ease,
+        visibility 0.08s ease;
+}
+
+body:has(.more-profile.open)::after {
+    opacity: 1;
+    visibility: visible;
+}
+.more-menu {
+    position: relative;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+
+    width: 100%;
+    box-sizing: border-box;
+
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    transform: translateY(-8px);
+
+    transition:
+        opacity 0.08s ease,
+        transform 0.08s ease,
+        visibility 0.08s ease;
+}
+
+/* Показуємо кнопки */
+.more-profile.open .more-menu {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+
+    transform: translateY(0);
+}
+
+/* Кнопки всередині меню */
+.more-menu > button {
+    width: 100%;
+    min-width: 0;
+
+    box-sizing: border-box;
+}
+
+
+/* Редагування шпалер профілю */
+.edit-wallpaper-profile,
+.copy-link-profile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    width: auto;
+    min-height: 42px;
+    padding: 7px 12px;
+    margin: 5px 0;
+
+    box-sizing: border-box;
+    border-radius: 25px;
+    border: 1px solid rgba(255,255,255,0.08);
+
+    background: linear-gradient(
+        145deg,
+        rgba(75,75,85,0.38),
+        rgba(45,45,55,0.48),
+        rgba(25,25,32,0.55)
+    );
+
+    color: white;
+    cursor: pointer;
+
+    backdrop-filter: blur(3px) saturate(140%);
+    -webkit-backdrop-filter: blur(3px) saturate(140%);
+
+    transition: 0.25s ease;
+}
+
+/* Внутрішній контейнер */
+.edit-wallpaper-profile a,
+.copy-link-profile a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    padding: 0 !important;
+    text-decoration: none;
+    color: inherit;
+}
+
+/* Іконки */
+.edit-wallpaper-profile i,
+.copy-link-profile i {
+    font-size: 13px;
+}
+
+/* Текст */
+.edit-wallpaper-profile span,
+.copy-link-profile span {
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+/* NEW */
+.badge-new-edit-wallpaper-profile,
+.badge-new-copy-link-profile {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 12px;
+    background: #1689ed;
+    color: white;
+}
+
+/* Наведення */
+.edit-wallpaper-profile:hover,
+.copy-link-profile:hover {
+    background: rgba(65,85,110,0.65);
+    border-color: rgba(120,185,255,0.3);
+}
+
+/* Натискання */
+.edit-wallpaper-profile:active,
+.copy-link-profile:active {
+    transform: scale(0.97);
+}
+
+/* Успішне копіювання */
+.copy-link-profile.copied-success {
+    border-color: rgba(60,200,120,0.5);
+    background: rgba(35,130,75,0.3);
+}
 .random-comments, #button-name, #button-supername, #save-name, #save-supername, .save {
 width: 100%; 
             background-color: black;
@@ -792,13 +1025,15 @@ transform: scale(0.95); /* легке стиснення */
 }
 .settings-page {
   display: none;
-  background: rgba(8, 12, 20, 0.9);
+  background-color: #17212b; 
   border-radius: 18px;
   padding: 12px;
   margin-top: 1px;
   padding-bottom: 120px; /* висота bottom menu + запас */
   border: 1px solid rgba(0, 255, 255, .12);
-  box-shadow: 0 0 22px rgba(0, 255, 255, .07);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.6),
+    0 0 12px rgba(0, 255, 255, 0.08);
   transition: transform .2s ease, box-shadow .25s ease;
   position: relative;
   z-index: 0;
@@ -808,11 +1043,12 @@ transform: scale(0.95); /* легке стиснення */
   box-shadow: 0 0 26px rgba(0, 255, 255, .18);
 }
 .settings-header {
+  background-color: #17212b;
   margin-bottom: 16px;
 }
 
 .settings-card {
-  background: #1a1a1a;
+  background-color: #17212b;
   border-radius: 16px;
   padding: 14px;
   margin-bottom: 12px;
@@ -1589,27 +1825,7 @@ transform: scale(0.95); /* легке стиснення */
   align-items: center;
   
 }
-.more-menu {
-  position: absolute;
-  right: 20px;
-  top: 2px;
-  padding: 12px 14px;
-  border-radius: 18px;
 
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
-
-  z-index: 10000;
-
-  animation: menuFadeScale .25s ease forwards;
-
-  /* щоб контент не липнув */
-  display: flex;
-}
 .action-menu {
   position: absolute;
   bottom: 2%;
@@ -1705,6 +1921,160 @@ transform: scale(0.95); /* легке стиснення */
   pointer-events: none;
   width: 100%;
 }
+
+
+.developer-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+    background: rgba(0,0,0,.6);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.developer-window {
+    width: 100%;
+    max-width: 440px;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 20px;
+    border-radius: 24px;
+    color: white;
+    background: rgba(30,30,35,.92);
+    border: 1px solid rgba(255,255,255,.15);
+    backdrop-filter: blur(25px);
+    -webkit-backdrop-filter: blur(25px);
+    box-shadow: 0 20px 60px rgba(0,0,0,.4);
+}
+
+.developer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+}
+
+.developer-header h2 {
+    margin: 0;
+    font-size: 21px;
+}
+
+.developer-header h2 span {
+    font-size: 10px;
+    color: #70bdff;
+}
+
+.developer-header small,
+.developer-status small,
+.developer-action small {
+    display: block;
+    color: #aaa;
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+.developer-header button {
+    border: none;
+    border-radius: 50%;
+    width: 34px;
+    height: 34px;
+    color: white;
+    background: rgba(255,255,255,.1);
+    font-size: 22px;
+}
+
+.developer-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px;
+    background: rgba(255,255,255,.07);
+    border-radius: 15px;
+    margin-bottom: 22px;
+}
+
+.developer-status button {
+    border: none;
+    border-radius: 10px;
+    padding: 9px 11px;
+    color: white;
+    background: rgba(50,140,255,.3);
+}
+
+.developer-section {
+    margin-bottom: 22px;
+}
+
+.developer-section h3 {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: #999;
+    margin-bottom: 12px;
+}
+
+.developer-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 4px;
+    border-bottom: 1px solid rgba(255,255,255,.07);
+    font-size: 13px;
+}
+
+.developer-row strong {
+    color: #aaa;
+    font-size: 12px;
+}
+
+.developer-action {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 13px 9px;
+    border: none;
+    border-radius: 12px;
+    color: white;
+    background: transparent;
+    text-align: left;
+}
+
+.developer-action:active {
+    background: rgba(255,255,255,.1);
+}
+
+.developer-action > span {
+    width: 35px;
+    height: 35px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    background: rgba(255,255,255,.09);
+    font-size: 18px;
+}
+
+.developer-action div {
+    flex: 1;
+}
+
+.developer-action strong {
+    font-size: 13px;
+}
+
+.developer-footer {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 15px;
+    border-top: 1px solid rgba(255,255,255,.1);
+    color: #999;
+    font-size: 10px;
+}
+
+
 #all, #popular {
   display: flex;
   justify-content: center;
@@ -2044,26 +2414,6 @@ display: none;
   display: none;
 }
 /* Коли відкритий */
-.search-box-liquid-glass.open {
-  width: 100%; 
-  opacity: 1;
-}
-
-/* Поле вводу */
-
-
-/* Кнопка закриття */
-.search-close {
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 10px;
-}
-
-.search-close i {
-  font-size: 28px;
-  color: white;
-}
 
 /* Кнопка пошуку у navbar (опціонально) */
 
@@ -2322,6 +2672,7 @@ display: flex;
 .nav {
     display: flex;
     justify-content: center;
+  align-items: center;
     padding: 0px 20px;
 
     border-radius: 16px;
@@ -2329,7 +2680,11 @@ display: flex;
     z-index: 100;
     width: 97%;
         }
-
+.nav > div:first-child {
+    display: flex;
+    align-items: center;
+    position: relative;
+}
         
         .icon-text {
             margin-left: 5px;
@@ -2857,43 +3212,7 @@ display: none;
         -webkit-backdrop-filter: blur(3px);
         @apply bg-muted/25;
     }
-     .search-box-liquid-glass {
-  position: fixed;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-
-  width: 0; /* приховано */
-  height: 60px;
-  max-width: 600px;
-
-  display: flex;
-  align-items: center;
-
-  padding: 0 10px;
-  overflow: hidden;
-
-  background: linear-gradient(
-    135deg,
-    rgba(90, 90, 100, 0.62),
-    rgba(45, 45, 52, 0.76)
-  );
-  backdrop-filter: blur(3px) saturate(140%);
-  -webkit-backdrop-filter: blur(3px);
-isolation: isolate;
-        backdrop-filter: blur(3px) saturate(140%);
-        -webkit-backdrop-filter: blur(3px);
-        @apply bg-muted/25;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-
-  border-bottom-left-radius: 12px;
-  border-bottom-right-radius: 12px;
-
-  opacity: 0;
-  z-index: 9999;
-
-  transition: width 0.3s ease, opacity 0.3s ease;
-}
+     
     
      .tab-liquid-glass {
   position: fixed;
@@ -3093,22 +3412,6 @@ backdrop-filter: blur(3px) saturate(140%);
     transition: 0.3s;
 }
 
-
-#search-input {
-transform: translateX(1%);
-background: rgba(255,255,255,0.05);
-backdrop-filter: blur(3px) saturate(140%);
-  -webkit-backdrop-filter: blur(3px);
-isolation: isolate;
-        backdrop-filter: blur(3px);
-        -webkit-backdrop-filter: blur(3px);
-        @apply bg-muted/25;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-z-index: 9999;
-border: none;
-outline: none;
-font-size: 18px;
-}
          .nav a {
 height: 50px;
 align-items: center;
@@ -3139,39 +3442,137 @@ display: flex;
     box-shadow: 0 0 0 rgb(59 130 246 / 0%);
         }
 
- .search {
-display: inline-block;
-padding: 12px 28px;
-margin: 0 10px;
-border-radius: 999px;
-text-align: center;
-text-decoration: none;
-color: white;
-  background: linear-gradient(
-    145deg,
-    rgba(75, 75, 85, 0.38),
-    rgba(45, 45, 55, 0.48),
-    rgba(25, 25, 32, 0.55)
-  );
-backdrop-filter: url(#displacementFilter) blur(3px) saturate(140%);
--webkit-backdrop-filter: blur(3px);
-filter: url(#glass-distortion);
--webkit-filter: url(#glass-distortion);
+ 
 
-/* Тінь і обведення для глибини */
-box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
-border: 1px solid rgba(255,255,255,0.08);
-cursor: pointer;
-
+/* Приховування елементів навігації */
+.nav > div:first-child,
+.nav > div:last-child {
+    transition: opacity 0.3s ease, transform 0.3s ease,
+                visibility 0.3s ease;
 }
+
+
+
+
+.nav-a.search-active, .nav-logo.search-active {
+    display: none;
+    visibility: hidden;
+    pointer-events: none;
+}
+/* SEARCH */
+.search {
+    position: relative;
+    margin-left: 15px;
+
+    width: 45px;
+    height: 45px;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    padding: 0 11px;
+    box-sizing: border-box;
+    overflow: hidden;
+
+    border-radius: 999px;
+    color: white;
+    cursor: pointer;
+    z-index: 10000;
+
+    background: linear-gradient(
+        145deg,
+        rgba(75, 75, 85, 0.38),
+        rgba(45, 45, 55, 0.48),
+        rgba(25, 25, 32, 0.55)
+    );
+
+    backdrop-filter: url(#displacementFilter) blur(3px) saturate(140%);
+    -webkit-backdrop-filter: url(#displacementFilter) blur(3px) saturate(140%);
+
+    border: 1px solid rgba(255,255,255,0.08);
+
+    transition: width 0.3s ease;
+}
+
+.search.open {
+    position: relative;
+top: 3px;
+width: 90%;
+overflow: hidden;
+z-index: 10000;
+}
+
+
+.nav > div:first-child {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+}
+
+/* Іконка */
+#search-button {
+    font-size: 24px;
+    flex-shrink: 0;
+}
+
+/* Поле введення */
+#search-input {
+    transform: translateX(1%);
+
+    width: 0;
+    min-width: 0;
+    flex: 1;
+
+    opacity: 0;
+    color: white;
+    font-size: 15px;
+
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(3px) saturate(140%);
+    -webkit-backdrop-filter: blur(3px) saturate(140%);
+
+    isolation: isolate;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+
+    border: none;
+    outline: none;
+    z-index: 9999;
+}
+
+.search.open #search-input {
+    width: 100%;
+    opacity: 1;
+}
+
+/* Закриття */
+#close-search {
+    display: none;
+    align-items: center;
+    justify-content: center;
+
+    background: transparent;
+    color: white;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+}
+
+.search.open #close-search {
+    display: flex;
+}
+
 
 /* Полегшений режим VideoVortex */
 .no-liquid-glass #smart-menu,
 .no-liquid-glass .nav a,
+.no-liquid-glass .more-profile,
 .no-liquid-glass .tab-liquid-glass,
 .no-liquid-glass .tg-popup,
+.no-liguid-glass #plus-button,
 .no-liquid-glass .open-liquid-glass-menu,
-.no-liquid-glass .search-box-liquid-glass,
 .no-liquid-glass .search {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
@@ -3186,10 +3587,11 @@ cursor: pointer;
 .no-liquid-glass .nav a,
 .no-liquid-glass .tab-liquid-glass,
 .no-liquid-glass .tg-popup,
+.no-liguid-glass #plus-button,
 .no-liquid-glass .open-liquid-glass-menu,
-.no-liquid-glass .search-box-liquid-glass,
 .no-liquid-glass .search {
   transition: background-color 0.15s ease,
+              width 0.15s ease,
               opacity 0.15s ease !important;
 }
 
