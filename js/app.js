@@ -3612,7 +3612,9 @@ async function loadPopularVideos() {
     const showNSFWGlobal =
         typeof showNSFW !== "undefined" ? showNSFW : false;
 
-    database.ref("videos").on("child_added", async snapshot => {
+    database.ref("feed/videos")
+      .limitToLast(20)
+      .on("child_added", async snapshot => {
         const videoData = snapshot.val();
         const videoKey = snapshot.key;
 
@@ -3737,13 +3739,25 @@ async function loadPopularVideos() {
             const viewedKey = `viewed_${videoKey}`;
 
             if (!localStorage.getItem(viewedKey)) {
-                database.ref("videos/" + videoKey)
-                    .update({
-                        views: (videoDataRaw.views || 0) + 1
-                    })
-                    .then(() => localStorage.setItem(viewedKey, true))
-                    .catch(console.error);
-            }
+    const newViews = (Number(videoDataRaw.views) || 0) + 1;
+
+    Promise.all([
+        database.ref("videos/" + videoKey).update({
+            views: newViews
+        }),
+
+        database.ref("feed/videos/" + videoKey).update({
+            views: newViews
+        })
+    ])
+    .then(() => {
+        localStorage.setItem(viewedKey, "true");
+        console.log("Перегляд зараховано:", newViews);
+    })
+    .catch(error => {
+        console.error("Помилка оновлення переглядів:", error);
+    });
+}
 
             window.location.href =
                 `video.html?key=${encodeURIComponent(videoKey)}`;
@@ -4547,7 +4561,9 @@ async function loadVideos() {
 
     const showNSFWGlobal = showNSFW;
 
-    database.ref("videos").on("child_added", async snapshot => {
+    database.ref("feed/videos")
+      .limitToLast(20)
+      .on("child_added", async snapshot => {
         const videoData = snapshot.val();
         const videoKey = snapshot.key;
 
@@ -4690,12 +4706,24 @@ async function loadVideos() {
             const viewedKey = `viewed_${videoKey}`;
 
             if (!localStorage.getItem(viewedKey)) {
-                database.ref("videos/" + videoKey)
-                    .update({
-                        views: (videoDataRaw.views || 0) + 1
-                    })
-                    .then(() => localStorage.setItem(viewedKey, true))
-                    .catch(console.error);
+    const newViews = (Number(videoDataRaw.views) || 0) + 1;
+
+    Promise.all([
+        database.ref("videos/" + videoKey).update({
+            views: newViews
+        }),
+
+        database.ref("feed/videos/" + videoKey).update({
+            views: newViews
+        })
+    ])
+    .then(() => {
+        localStorage.setItem(viewedKey, "true");
+        console.log("Перегляд зараховано:", newViews);
+    })
+    .catch(error => {
+        console.error("Помилка оновлення переглядів:", error);
+    });
             }
 
             const videoParams = new URLSearchParams({
@@ -5262,7 +5290,7 @@ async function deleteVideo(videoKey, videoURL) {
 
         // 🔹 2. Delete video document
         await database.ref(`videos/${videoKey}`).remove();
-
+        await database.ref(`feed/videos/${videoKey}`).remove();
         // 🔹 3. Delete all comments for this video
         const snapshot = await database.ref("comments")
             .orderByChild("videoKey")
@@ -5882,39 +5910,51 @@ async function uploadVideo() {
             `${now.getDate().toString().padStart(2,'0')}.` +
             `${(now.getMonth()+1).toString().padStart(2,'0')}.` +
             `${now.getFullYear()}`;
+          
+const videoRef = database.ref("videos").push();
+const videoKey = videoRef.key;
 
-          const ref = await database.ref("videos").push({
-            title: videoTitle,
-            author: authorName,
-            authorAvatar: authorAvatarUrl,
-            authorUid: uid,
-            authorColor: userData.color,
-            videoColor: randomGradient(),
-            email: user.email,
+const videoData = {
+  title: videoTitle,
+  author: authorName,
+  authorAvatar: authorAvatarUrl,
+  authorUid: uid,
+  authorColor: userData.color,
+  videoColor: randomGradient(),
+  email: user.email,
 
-            disabledComments,
-            url: downloadURL,
-            thumbnail: thumbnailURL,
-            description: videoDescription,
-            saveVideo: safeVideo,
+  disabledComments,
+  url: downloadURL,
+  thumbnail: thumbnailURL,
+  description: videoDescription,
+  saveVideo: safeVideo,
 
-            views: 0,
-            private: privateVideo,
-            domainRestrict,
-            nsfw: isNSFW,
+  views: 0,
+  private: privateVideo,
+  domainRestrict,
+  nsfw: isNSFW,
 
-            createdAt: Date.now(),
-            autoDelete24h,
-            publishDate: currentDate,
+  createdAt: Date.now(),
+  autoDelete24h,
+  publishDate: currentDate,
 
-            banduraExtra,
-            expiresAt: autoDelete24h
-              ? Date.now() + 86400000
-              : null
-          });
+  banduraExtra,
+  expiresAt: autoDelete24h
+    ? Date.now() + 86400000
+    : null
+};
+
+await videoRef.set(videoData);
+
+await database.ref(`feed/videos/${videoKey}`).set({
+  ...videoData,
+  contentType: "video"
+});
+
+console.log("VideoKey:", videoKey);
 
           finalizeUpload(tempId, {
-            realId: ref.key,
+            realId: videoRef.key,
             title: videoTitle,
             author: authorName
           });
@@ -7542,7 +7582,9 @@ async function loadPhotos() {
 
     photoGallery.innerHTML = "";
 
-    database.ref("photos").on("child_added", async snapshot => {
+    database.ref("feed/photos")
+      .limitToLast(20)
+      .on("child_added", async snapshot => {
         const photoData = snapshot.val();
         const photoKey = snapshot.key;
 
@@ -7761,7 +7803,7 @@ async function deletePhoto(photoKey, photoURL, photoImages) {
 
         // 3. Видаляємо запис із Realtime Database
         await database.ref(`photos/${photoKey}`).remove();
-
+        await database.ref(`feed/photos/${photoKey}`).remove();
         // 4. Повідомлення
         toast.style.border ="1px solid green";
   showToast("Фото успішно видалено.");
@@ -7911,9 +7953,11 @@ async function uploadPhoto() {
         )
             .toString()
             .padStart(2, "0")}.${now.getFullYear()}`;
+const photoRef = database.ref("photos").push();
+const photoKey = photoRef.key;
 
-        await database.ref("photos").push({
-            title: photoTitle,
+const photoData = {
+  title: photoTitle,
             description: photoDescription,
             images: imageUrls,
             author: authorName,
@@ -7921,8 +7965,15 @@ async function uploadPhoto() {
             email: user.email,
             authorUid: user.uid,
             publishDate: currentDate
-        });
+};
 
+await photoRef.set(photoData);
+
+await database.ref(`feed/photos/${photoKey}`).set({
+  ...photoData,
+  contentType: "photo"
+});
+        
         toast.style.border ="1px solid green";
   showToast("Фото завантажено!");
         document.getElementById("upload-modal").style.display = "none";
