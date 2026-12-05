@@ -4525,9 +4525,7 @@ async function loadPopularVideos() {
     const showNSFWGlobal =
         typeof showNSFW !== "undefined" ? showNSFW : false;
 
-    database.ref("feed/videos")
-      .limitToLast(20)
-      .on("child_added", async snapshot => {
+    database.ref("feed/videos").on("child_added", async snapshot => {
         const videoData = snapshot.val();
         const videoKey = snapshot.key;
 
@@ -5474,9 +5472,7 @@ async function loadVideos() {
 
     const showNSFWGlobal = showNSFW;
 
-    database.ref("feed/videos")
-      .limitToLast(20)
-      .on("child_added", async snapshot => {
+    database.ref("feed/videos").on("child_added", async snapshot => {
         const videoData = snapshot.val();
         const videoKey = snapshot.key;
 
@@ -8495,9 +8491,7 @@ async function loadPhotos() {
 
     photoGallery.innerHTML = "";
 
-    database.ref("feed/photos")
-      .limitToLast(20)
-      .on("child_added", async snapshot => {
+    database.ref("feed/photos").on("child_added", async snapshot => {
         const photoData = snapshot.val();
         const photoKey = snapshot.key;
 
