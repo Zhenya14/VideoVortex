@@ -883,15 +883,19 @@ window.addEventListener("load", () => {
   setTimeout(showTgPopup, 1500);
 });
 
+
+
+/* ==========================================
+   🎉 VideoVortex — SEASONAL THEMES & ICONS
+   OLD ARCHITECTURE
+   ========================================== */
+
 let logoClickCount = 0;
 let logoClickTimer = null;
 
 let snowInterval = null;
 let EggTimeout = null;
-
-/* ==========================================
-   🎉 VideoVortex — SEASONAL THEMES & ICONS
-   ========================================== */
+let stNicholasToastTimeout = null;
 
 
 /* ================================
@@ -1023,12 +1027,14 @@ const independenceIcons = {
    ================================ */
 
 document.addEventListener("DOMContentLoaded", () => {
+
   const today = new Date();
 
   const month = today.getMonth() + 1;
   const day = today.getDate();
 
   const logo = document.getElementById("logo");
+
 
   /* ================= HALLOWEEN ================= */
 
@@ -1167,31 +1173,20 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
 
-  /* ================= NEW YEAR EASTER EGG ================= */
+  /* ================= SEASONAL LOGO EASTER EGGS ================= */
 
-  if (
-    isNewYear &&
-    logo &&
-    !logo.dataset.bound
-  ) {
-    logo.dataset.bound = "true";
-
-    logo.addEventListener("click", () => {
-      logoClickCount++;
-
-      clearTimeout(logoClickTimer);
-
-      if (logoClickCount >= 3) {
-        logoClickCount = 0;
-        launchNewYearEgg();
-
-      } else {
-        logoClickTimer = setTimeout(() => {
-          logoClickCount = 0;
-        }, 1200);
-      }
-    });
+  if (logo && (isNewYear || isStNicholas)) {
+    bindSeasonalLogoEgg(logo, activeTheme);
   }
+
+
+  /* ================= ST. NICHOLAS TRAIL ================= */
+
+  if (isStNicholas) {
+    createStNicholasTrailButton();
+  }
+
+  injectSeasonalEggStyles();
 
 });
 
@@ -1226,10 +1221,88 @@ function restoreSeasonalLogo() {
 
 
 /* ================================
+   🎁 SEASONAL LOGO EASTER EGGS
+   ================================ */
+
+function bindSeasonalLogoEgg(logo, theme) {
+
+  if (logo.dataset.seasonalEggBound === "true") {
+    return;
+  }
+
+  logo.dataset.seasonalEggBound = "true";
+
+  logo.addEventListener("click", (event) => {
+
+    if (theme !== "stnicholas" && theme !== "newyear") {
+      return;
+    }
+
+    const storageKey =
+      theme === "stnicholas"
+        ? "vv_st_nicholas_logo_clicks"
+        : "vv_newyear_logo_clicks";
+
+    let count = 0;
+    let lastClick = 0;
+
+    try {
+      count = Number(sessionStorage.getItem(storageKey)) || 0;
+      lastClick = Number(
+        sessionStorage.getItem(storageKey + "_time")
+      ) || 0;
+    } catch (error) {
+      console.warn("VideoVortex: sessionStorage недоступний");
+    }
+
+    const now = Date.now();
+
+    if (now - lastClick > 4000) {
+      count = 0;
+    }
+
+    count++;
+
+    const requiredClicks =
+      theme === "stnicholas" ? 5 : 3;
+
+    if (count >= requiredClicks) {
+
+      event.preventDefault();
+
+      count = 0;
+
+      try {
+        sessionStorage.removeItem(storageKey);
+        sessionStorage.removeItem(storageKey + "_time");
+      } catch (error) {}
+
+      if (theme === "stnicholas") {
+        launchStNicholasGiftEgg();
+      } else {
+        launchNewYearEgg();
+      }
+
+    } else {
+
+      try {
+        sessionStorage.setItem(storageKey, String(count));
+        sessionStorage.setItem(storageKey + "_time", String(now));
+      } catch (error) {}
+
+    }
+
+  });
+
+}
+
+
+/* ================================
    🎃 HALLOWEEN
    ================================ */
 
 function activateHalloweenMode() {
+
   document.body.classList.add("halloween");
 
   console.log("🎃 Halloween увімкнено!");
@@ -1237,7 +1310,9 @@ function activateHalloweenMode() {
   styleButtons("#ff7518", "black");
 
   if (!document.querySelector(".bat")) {
+
     for (let i = 0; i < 5; i++) {
+
       const bat = document.createElement("div");
 
       bat.className = "bat";
@@ -1256,6 +1331,7 @@ function activateHalloweenMode() {
   }
 
   if (!document.querySelector(".fog")) {
+
     const fog = document.createElement("div");
 
     fog.className = "fog";
@@ -1271,10 +1347,12 @@ function activateHalloweenMode() {
 
     document.body.appendChild(fog);
   }
+
 }
 
 
 function deactivateHalloweenMode() {
+
   document.body.classList.remove("halloween");
 
   document.querySelectorAll(".bat, .fog").forEach(el => {
@@ -1290,6 +1368,7 @@ function deactivateHalloweenMode() {
    ================================ */
 
 function activateStNicholasMode() {
+
   document.body.classList.add("st-nicholas");
 
   console.log("🎅 День Святого Миколая увімкнено!");
@@ -1301,11 +1380,289 @@ function activateStNicholasMode() {
 
 
 function deactivateStNicholasMode() {
+
   document.body.classList.remove("st-nicholas");
 
   stopSnow();
 
+  removeStNicholasTrailButton();
+  closeStNicholasGiftEgg();
+  removeStNicholasToast();
+
   resetButtonColors();
+}
+
+
+/* ================================
+   🎁 ST. NICHOLAS GIFT EASTER EGG
+   ================================ */
+
+function launchStNicholasGiftEgg() {
+
+  injectSeasonalEggStyles();
+
+  let popup = document.getElementById(
+    "vv-st-nicholas-gift-popup"
+  );
+
+  if (!popup) {
+
+    popup = document.createElement("div");
+
+    popup.id = "vv-st-nicholas-gift-popup";
+    popup.className = "vv-st-nicholas-overlay";
+
+    popup.innerHTML = `
+      <div class="vv-st-nicholas-card" role="dialog"
+           aria-modal="true"
+           aria-labelledby="vv-st-nicholas-title">
+
+        <button class="vv-st-nicholas-close"
+                type="button"
+                aria-label="Закрити">
+          ×
+        </button>
+
+        <div class="vv-st-nicholas-gift"
+             id="vv-st-nicholas-gift">
+          🎁
+        </div>
+
+        <h2 id="vv-st-nicholas-title">
+          Таємничий подарунок
+        </h2>
+
+        <p class="vv-st-nicholas-hint">
+          Натисни на подарунок, щоб відкрити сюрприз!
+        </p>
+
+        <div class="vv-st-nicholas-message"
+             id="vv-st-nicholas-message"
+             hidden>
+
+          <div class="vv-st-nicholas-stars">✨ ❄️ ✨</div>
+
+          <h3>З Днем Святого Миколая!</h3>
+
+          <p>
+            Нехай у твоєму житті буде більше добрих моментів,
+            приємних відкриттів та здійснених мрій!
+          </p>
+
+          <strong>З турботою, VideoVortex ❤️</strong>
+
+        </div>
+
+      </div>
+    `;
+
+    document.body.appendChild(popup);
+
+    const gift = popup.querySelector(
+      "#vv-st-nicholas-gift"
+    );
+
+    const message = popup.querySelector(
+      "#vv-st-nicholas-message"
+    );
+
+    const hint = popup.querySelector(
+      ".vv-st-nicholas-hint"
+    );
+
+    const closeButton = popup.querySelector(
+      ".vv-st-nicholas-close"
+    );
+
+    gift.addEventListener("click", () => {
+
+      if (gift.classList.contains("opened")) {
+        return;
+      }
+
+      gift.classList.add("opened");
+      gift.textContent = "🎉";
+
+      hint.hidden = true;
+      message.hidden = false;
+
+      popup.classList.add("vv-gift-opened");
+
+    });
+
+    closeButton.addEventListener("click", () => {
+      closeStNicholasGiftEgg();
+    });
+
+    popup.addEventListener("click", (event) => {
+
+      if (event.target === popup) {
+        closeStNicholasGiftEgg();
+      }
+
+    });
+
+    const card = popup.querySelector(
+      ".vv-st-nicholas-card"
+    );
+
+    card.addEventListener("click", (event) => {
+      event.stopPropagation();
+    });
+
+  }
+
+  popup.style.display = "flex";
+
+  requestAnimationFrame(() => {
+    popup.classList.add("vv-visible");
+  });
+
+}
+
+
+function closeStNicholasGiftEgg() {
+
+  const popup = document.getElementById(
+    "vv-st-nicholas-gift-popup"
+  );
+
+  if (!popup) return;
+
+  popup.classList.remove("vv-visible");
+
+  setTimeout(() => {
+
+    popup.style.display = "none";
+
+    const gift = popup.querySelector(
+      "#vv-st-nicholas-gift"
+    );
+
+    const message = popup.querySelector(
+      "#vv-st-nicholas-message"
+    );
+
+    const hint = popup.querySelector(
+      ".vv-st-nicholas-hint"
+    );
+
+    if (gift) {
+      gift.textContent = "🎁";
+      gift.classList.remove("opened");
+    }
+
+    if (message) {
+      message.hidden = true;
+    }
+
+    if (hint) {
+      hint.hidden = false;
+    }
+
+    popup.classList.remove("vv-gift-opened");
+
+  }, 250);
+
+}
+
+
+/* ================================
+   🎅 ST. NICHOLAS TRAIL BUTTON
+   ================================ */
+
+function createStNicholasTrailButton() {
+
+  if (document.getElementById("vv-st-nicholas-trail")) {
+    return;
+  }
+
+  const button = document.createElement("button");
+
+  button.id = "vv-st-nicholas-trail";
+  button.type = "button";
+  button.className = "vv-st-nicholas-trail";
+
+  button.textContent = "🎅";
+  button.title = "Слід Святого Миколая";
+  button.setAttribute(
+    "aria-label",
+    "Слід Святого Миколая"
+  );
+
+  button.addEventListener("click", () => {
+    showStNicholasToast();
+  });
+
+  document.body.appendChild(button);
+}
+
+
+function removeStNicholasTrailButton() {
+
+  const button = document.getElementById(
+    "vv-st-nicholas-trail"
+  );
+
+  if (button) {
+    button.remove();
+  }
+
+}
+
+
+/* ================================
+   🎅 ST. NICHOLAS TOAST
+   ================================ */
+
+function showStNicholasToast() {
+
+  let toast = document.getElementById(
+    "vv-st-nicholas-toast"
+  );
+
+  if (!toast) {
+
+    toast = document.createElement("div");
+
+    toast.id = "vv-st-nicholas-toast";
+    toast.className = "vv-st-nicholas-toast";
+
+    toast.textContent =
+      "🎅 Миколай уже побував тут! 🎁";
+
+    document.body.appendChild(toast);
+  }
+
+  clearTimeout(stNicholasToastTimeout);
+
+  toast.classList.add("vv-toast-visible");
+
+  stNicholasToastTimeout = setTimeout(() => {
+
+    toast.classList.remove("vv-toast-visible");
+
+    stNicholasToastTimeout = null;
+
+  }, 3500);
+
+}
+
+
+function removeStNicholasToast() {
+
+  clearTimeout(stNicholasToastTimeout);
+
+  stNicholasToastTimeout = null;
+
+  const toast = document.getElementById(
+    "vv-st-nicholas-toast"
+  );
+
+  if (toast) {
+    toast.remove();
+  }
+
 }
 
 
@@ -1314,47 +1671,58 @@ function deactivateStNicholasMode() {
    ================================ */
 
 function activateGirland() {
+
   const girland = document.getElementById("girland");
 
   if (girland) {
     girland.style.display = "block";
     girland.classList.add("lightrope");
   }
+
 }
 
 
 function deactivateGirland() {
+
   const girland = document.getElementById("girland");
 
   if (girland) {
     girland.classList.remove("lightrope");
     girland.style.display = "none";
   }
+
 }
 
 
 function activateNewYearMode() {
+
   document.body.classList.add("newyear");
 
   console.log("🎄 Новий Рік увімкнено!");
 
   startSnow();
 
-  setSeasonalLogo("VideoVortex_new_year's_logo.jpg");
+  setSeasonalLogo(
+    "VideoVortex_new_year's_logo.jpg"
+  );
 
   styleButtons("#b0e6ff", "#00344f");
+
 }
 
 
 function deactivateNewYearMode() {
+
   document.body.classList.remove("newyear");
 
   stopSnow();
+
   closeNewYearPopup();
 
   restoreSeasonalLogo();
 
   resetButtonColors();
+
 }
 
 
@@ -1363,18 +1731,24 @@ function deactivateNewYearMode() {
    ================================ */
 
 function activateVyshyvankaMode() {
-  setSeasonalLogo("VideoVortex_logo_embriodery.jpg");
+
+  setSeasonalLogo(
+    "VideoVortex_logo_embriodery.jpg"
+  );
 
   styleButtons("#8B0000", "#1C1C1C");
 
   console.log("🧵 День вишиванки увімкнено!");
+
 }
 
 
 function deactivateVyshyvankaMode() {
+
   restoreSeasonalLogo();
 
   resetButtonColors();
+
 }
 
 
@@ -1383,18 +1757,24 @@ function deactivateVyshyvankaMode() {
    ================================ */
 
 function activateIndepedenceMode() {
-  setSeasonalLogo("VideoVortex_logo_indepedence.jpg");
+
+  setSeasonalLogo(
+    "VideoVortex_logo_indepedence.jpg"
+  );
 
   styleButtons("#0057B7", "#FFDD00");
 
   console.log("🇺🇦 День Незалежності увімкнено!");
+
 }
 
 
 function deactivateIndepedenceMode() {
+
   restoreSeasonalLogo();
 
   resetButtonColors();
+
 }
 
 
@@ -1403,14 +1783,18 @@ function deactivateIndepedenceMode() {
    ================================ */
 
 function activateEasterMode() {
+
   document.body.classList.add("easter");
 
   console.log("🐣 Великодню тему увімкнено!");
+
 }
 
 
 function deactivateEasterMode() {
+
   document.body.classList.remove("easter");
+
 }
 
 
@@ -1419,6 +1803,7 @@ function deactivateEasterMode() {
    ================================ */
 
 function startSnow() {
+
   if (snowInterval) return;
 
   if (
@@ -1429,6 +1814,7 @@ function startSnow() {
   }
 
   snowInterval = setInterval(() => {
+
     const flake = document.createElement("div");
 
     flake.className = "snowflake";
@@ -1448,7 +1834,9 @@ function startSnow() {
     flake.style.opacity =
       Math.random() * 0.8 + 0.2;
 
-    flake.style.animation = "fall 4s linear forwards";
+    flake.style.animation =
+      "fall 4s linear forwards";
+
     flake.style.pointerEvents = "none";
     flake.style.zIndex = "9999";
 
@@ -1459,18 +1847,23 @@ function startSnow() {
     }, 5000);
 
   }, 150);
+
 }
 
 
 function stopSnow() {
+
   if (snowInterval) {
+
     clearInterval(snowInterval);
+
     snowInterval = null;
   }
 
   document.querySelectorAll(".snowflake").forEach(flake => {
     flake.remove();
   });
+
 }
 
 
@@ -1479,6 +1872,7 @@ function stopSnow() {
    ================================ */
 
 function launchNewYearEgg() {
+
   startSnow();
 
   const popup = document.getElementById("newyear--egg");
@@ -1492,13 +1886,18 @@ function launchNewYearEgg() {
   }
 
   EggTimeout = setTimeout(() => {
+
     popup.style.display = "none";
+
     EggTimeout = null;
+
   }, 120000);
+
 }
 
 
 function closeNewYearPopup() {
+
   const popup = document.getElementById("newyear--egg");
 
   if (popup) {
@@ -1506,9 +1905,12 @@ function closeNewYearPopup() {
   }
 
   if (EggTimeout) {
+
     clearTimeout(EggTimeout);
+
     EggTimeout = null;
   }
+
 }
 
 
@@ -1517,7 +1919,9 @@ function closeNewYearPopup() {
    ================================ */
 
 function applyIcons(set, user = null) {
+
   for (const [id, icon] of Object.entries(set)) {
+
     const el = document.getElementById(id);
 
     if (!el) continue;
@@ -1527,10 +1931,13 @@ function applyIcons(set, user = null) {
     }
 
     if (typeof icon === "function") {
+
       if (user) {
+
         el.innerHTML = icon(user);
 
       } else {
+
         const template = icon({
           name: "",
           supername: ""
@@ -1546,14 +1953,20 @@ function applyIcons(set, user = null) {
     }
 
     el.innerHTML = icon;
+
   }
+
 }
 
 
 function restoreIcons() {
+
   document.querySelectorAll("[data-original-html]").forEach(el => {
+
     el.innerHTML = el.dataset.originalHtml;
+
   });
+
 }
 
 
@@ -1562,9 +1975,11 @@ function restoreIcons() {
    ================================ */
 
 function styleButtons(bg, color) {
+
   document.querySelectorAll("button, .btn").forEach(btn => {
 
     if (btn.dataset.originalColorsSaved !== "true") {
+
       btn.dataset.originalBg = btn.style.backgroundColor;
       btn.dataset.originalColor = btn.style.color;
 
@@ -1573,11 +1988,14 @@ function styleButtons(bg, color) {
 
     btn.style.backgroundColor = bg;
     btn.style.color = color;
+
   });
+
 }
 
 
 function resetButtonColors() {
+
   document.querySelectorAll("button, .btn").forEach(btn => {
 
     if (btn.dataset.originalColorsSaved !== "true") {
@@ -1586,9 +2004,377 @@ function resetButtonColors() {
 
     btn.style.backgroundColor = btn.dataset.originalBg;
     btn.style.color = btn.dataset.originalColor;
+
   });
+
 }
 
+
+/* ================================
+   🎨 SEASONAL EASTER EGG STYLES
+   ================================ */
+
+function injectSeasonalEggStyles() {
+
+  if (document.getElementById("vv-seasonal-egg-styles")) {
+    return;
+  }
+
+  const style = document.createElement("style");
+
+  style.id = "vv-seasonal-egg-styles";
+
+  style.textContent = `
+
+    /* ST. NICHOLAS FLOATING BUTTON */
+
+    .vv-st-nicholas-trail {
+      position: fixed;
+      right: 18px;
+      bottom: 90px;
+      z-index: 10000;
+
+      width: 52px;
+      height: 52px;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      border: 1px solid rgba(255,255,255,0.45);
+      border-radius: 50%;
+
+      background: linear-gradient(
+        145deg,
+        #ffffff,
+        #dceeff
+      );
+
+      color: #173b65;
+      font-size: 27px;
+
+      box-shadow:
+        0 5px 20px rgba(20,65,120,0.25);
+
+      cursor: pointer;
+
+      transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+    }
+
+    .vv-st-nicholas-trail:hover {
+      transform: translateY(-3px) scale(1.06);
+
+      box-shadow:
+        0 8px 25px rgba(20,65,120,0.35);
+    }
+
+
+    /* ST. NICHOLAS TOAST */
+
+    .vv-st-nicholas-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 155px;
+
+      transform: translate(-50%, 20px);
+
+      z-index: 10002;
+
+      width: max-content;
+      max-width: calc(100vw - 40px);
+
+      padding: 14px 20px;
+
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 16px;
+
+      background: rgba(20, 49, 80, 0.94);
+      color: white;
+
+      font-size: 15px;
+      font-weight: 600;
+      text-align: center;
+
+      opacity: 0;
+      pointer-events: none;
+
+      box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+
+      transition:
+        opacity 0.25s ease,
+        transform 0.25s ease;
+    }
+
+    .vv-st-nicholas-toast.vv-toast-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+
+    /* GIFT POPUP OVERLAY */
+
+    .vv-st-nicholas-overlay {
+      position: fixed;
+      inset: 0;
+
+      z-index: 10001;
+
+      display: none;
+      align-items: center;
+      justify-content: center;
+
+      padding: 20px;
+
+      background: rgba(5, 20, 40, 0.72);
+
+      opacity: 0;
+
+      transition: opacity 0.25s ease;
+
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .vv-st-nicholas-overlay.vv-visible {
+      opacity: 1;
+    }
+
+
+    /* GIFT CARD */
+
+    .vv-st-nicholas-card {
+      position: relative;
+
+      width: 100%;
+      max-width: 390px;
+
+      padding: 35px 25px;
+
+      border: 1px solid rgba(255,255,255,0.6);
+      border-radius: 26px;
+
+      background: linear-gradient(
+        145deg,
+        #ffffff,
+        #eaf4ff
+      );
+
+      color: #173b65;
+
+      text-align: center;
+
+      box-shadow:
+        0 20px 70px rgba(0,0,0,0.3);
+
+      transform: scale(0.88) translateY(20px);
+
+      transition:
+        transform 0.3s ease;
+    }
+
+    .vv-st-nicholas-overlay.vv-visible
+    .vv-st-nicholas-card {
+      transform: scale(1) translateY(0);
+    }
+
+
+    /* CLOSE BUTTON */
+
+    .vv-st-nicholas-close {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+
+      width: 34px;
+      height: 34px;
+
+      border: none;
+      border-radius: 50%;
+
+      background: rgba(23,59,101,0.08);
+      color: #173b65;
+
+      font-size: 25px;
+      line-height: 1;
+
+      cursor: pointer;
+    }
+
+
+    /* GIFT */
+
+    .vv-st-nicholas-gift {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+
+      width: 125px;
+      height: 125px;
+
+      margin: 5px auto 20px;
+
+      border-radius: 30px;
+
+      background: linear-gradient(
+        145deg,
+        #fff4d2,
+        #ffe4a3
+      );
+
+      font-size: 76px;
+
+      cursor: pointer;
+
+      animation: vv-gift-bounce 1.8s ease-in-out infinite;
+
+      user-select: none;
+    }
+
+    .vv-st-nicholas-gift.opened {
+      animation: vv-gift-open 0.4s ease forwards;
+    }
+
+
+    .vv-st-nicholas-card h2 {
+      margin: 8px 0 12px;
+      font-size: 23px;
+    }
+
+    .vv-st-nicholas-card h3 {
+      margin: 12px 0;
+      font-size: 21px;
+    }
+
+    .vv-st-nicholas-card p {
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    .vv-st-nicholas-hint {
+      opacity: 0.8;
+    }
+
+    .vv-st-nicholas-message {
+      animation: vv-message-appear 0.5s ease;
+    }
+
+    .vv-st-nicholas-message[hidden] {
+      display: none;
+    }
+
+    .vv-st-nicholas-stars {
+      font-size: 24px;
+      margin: 10px 0;
+    }
+
+
+    @keyframes vv-gift-bounce {
+      0%, 100% {
+        transform: translateY(0) rotate(0);
+      }
+
+      50% {
+        transform: translateY(-9px) rotate(3deg);
+      }
+    }
+
+    @keyframes vv-gift-open {
+      0% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.25) rotate(10deg);
+      }
+
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    @keyframes vv-message-appear {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+
+    @media (max-width: 480px) {
+
+      .vv-st-nicholas-trail {
+        width: 46px;
+        height: 46px;
+        right: 14px;
+        bottom: 85px;
+        font-size: 24px;
+      }
+
+      .vv-st-nicholas-card {
+        padding: 30px 20px;
+      }
+
+    }
+
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .vv-st-nicholas-gift {
+        animation: none;
+      }
+
+      .vv-st-nicholas-overlay,
+      .vv-st-nicholas-card,
+      .vv-st-nicholas-toast {
+        transition: none;
+      }
+
+    }
+
+  `;
+
+  document.head.appendChild(style);
+
+}
+
+
+/* ================================
+   ⌨️ KEYBOARD SUPPORT
+   ================================ */
+
+document.addEventListener("keydown", (event) => {
+
+  if (event.key === "Escape") {
+
+    closeStNicholasGiftEgg();
+
+    const newYearPopup = document.getElementById(
+      "newyear--egg"
+    );
+
+    if (newYearPopup) {
+      closeNewYearPopup();
+    }
+
+  }
+
+});
+
+
+/* ==========================================
+   END — VideoVortex Seasonal System
+   ========================================== */
+
+  
+  
+  
 
 
           let deferredPrompt;
