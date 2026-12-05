@@ -1039,7 +1039,7 @@ document.addEventListener("DOMContentLoaded", () => {
   /* ================= ST. NICHOLAS ================= */
 
   const isStNicholas =
-    month === 12 && day === 5;
+    month === 12 && day >= 6 && day <= 10;
 
 
   /* ================= NEW YEAR ================= */
