@@ -883,16 +883,140 @@ window.addEventListener("load", () => {
   setTimeout(showTgPopup, 1500);
 });
 
-
 let logoClickCount = 0;
 let logoClickTimer = null;
+
+let snowInterval = null;
+let EggTimeout = null;
 
 /* ==========================================
    🎉 VideoVortex — SEASONAL THEMES & ICONS
    ========================================== */
 
-let snowInterval = null;
-let EggTimeout = null;
+
+/* ================================
+   🔳 ICON SETS
+   ================================ */
+
+const halloweenIcons = {
+  "account-desktop-link": (user) =>
+    `🕸<span class="icon-text">${user.name} ${user.supername}</span>`,
+  "register-link": "🕸",
+  "logout-link": "🚪",
+  "auth-link": `🚪<span data-i18n="signIn">Увійти</span>`,
+  "smart-post": `👻<span data-i18n="post">Дописи</span>`,
+  "smart-video": `🦇<span data-i18n="video">Відео</span>`,
+  "smart-settings": `🧪<span data-i18n="settings">Налаштування</span>`,
+  "settings": `🧪<span data-i18n="settings">Налаштування</span>`,
+  "post": `👻<span data-i18n="post">Дописи</span>`,
+  "video": `🦇<span data-i18n="video">Відео</span>`,
+  "plus-button": `<i class="icon">🎃</i>`,
+  "plus-desktop-button": "🎃"
+};
+
+
+const newyearIcons = {
+  "account-desktop-link": (user) =>
+    `⛄<span class="icon-text">${user.name} ${user.supername}</span>`,
+  "register-link": "⛄",
+  "logout-link": "🚪",
+  "auth-link": `🚪<span data-i18n="signIn">Увійти</span>`,
+  "smart-post": `❄️<span data-i18n="post">Дописи</span>`,
+  "smart-video": `🎬<span data-i18n="video">Відео</span>`,
+  "smart-settings": `🎁<span data-i18n="settings">Налаштування</span>`,
+  "settings": `🎁<span data-i18n="settings">Налаштування</span>`,
+  "post": `❄️<span data-i18n="post">Дописи</span>`,
+  "video": `🎬<span data-i18n="video">Відео</span>`,
+  "plus-button": `<i class="icon">🎄</i>`,
+  "plus-desktop-button": "🎄"
+};
+
+
+const stNicholasIcons = {
+  "account-desktop-link": (user) =>
+    `🎅<span class="icon-text">${user.name} ${user.supername}</span>`,
+  "register-link": "🎁",
+  "logout-link": "🚪",
+  "auth-link": `🎅<span data-i18n="signIn">Увійти</span>`,
+  "smart-post": `🎁<span data-i18n="post">Дописи</span>`,
+  "smart-video": `❄️<span data-i18n="video">Відео</span>`,
+  "smart-settings": `🎄<span data-i18n="settings">Налаштування</span>`,
+  "settings": `🎄<span data-i18n="settings">Налаштування</span>`,
+  "post": `🎁<span data-i18n="post">Дописи</span>`,
+  "video": `❄️<span data-i18n="video">Відео</span>`,
+  "plus-button": `<i class="icon">🎁</i>`,
+  "plus-desktop-button": "🎁"
+};
+
+
+const valentineIcons = {
+  "account-desktop-link": (user) =>
+    `❤️<span class="icon-text">${user.name} ${user.supername}</span>`,
+  "register-link": "💖",
+  "logout-link": "🚪",
+  "auth-link": `💘<span data-i18n="signIn">Увійти</span>`,
+  "smart-post": `💌<span data-i18n="post">Дописи</span>`,
+  "smart-video": `💞<span data-i18n="video">Відео</span>`,
+  "smart-settings": `💌<span data-i18n="settings">Налаштування</span>`,
+  "settings": `💌<span data-i18n="settings">Налаштування</span>`,
+  "post": `💌<span data-i18n="post">Дописи</span>`,
+  "video": `💞<span data-i18n="video">Відео</span>`,
+  "plus-button": `<i class="icon">💝</i>`,
+  "plus-desktop-button": "💝"
+};
+
+
+const Icons = {
+  "account-desktop-link": (user) =>
+    `🐣<span class="icon-text">${user.name} ${user.supername}</span>`,
+  "register-link": "🥚",
+  "logout-link": "🚪",
+  "auth-link": `🐰<span data-i18n="signIn">Увійти</span>`,
+  "smart-post": `🌸<span data-i18n="post">Дописи</span>`,
+  "smart-video": `🐥<span data-i18n="video">Відео</span>`,
+  "smart-settings": `🐣<span data-i18n="settings">Налаштування</span>`,
+  "settings": `🐣<span data-i18n="settings">Налаштування</span>`,
+  "post": `🌸<span data-i18n="post">Дописи</span>`,
+  "video": `🐥<span data-i18n="video">Відео</span>`,
+  "plus-button": `<i class="icon">🧺</i>`,
+  "plus-desktop-button": "🧺"
+};
+
+
+const vyshyvankaIcons = {
+  "account-desktop-link": (user) =>
+    `🧵<span class="icon-text">${user.name} ${user.supername}</span>`,
+  "register-link": "🪡",
+  "logout-link": "🚪",
+  "auth-link": `🧶<span data-i18n="signIn">Увійти</span>`,
+  "smart-post": `🪢<span data-i18n="post">Дописи</span>`,
+  "smart-video": `📽️<span data-i18n="video">Відео</span>`,
+  "smart-settings": `🧵🪡<span data-i18n="settings">Налаштування</span>`,
+  "settings": `🧵🪡<span data-i18n="settings">Налаштування</span>`,
+  "post": `🪢<span data-i18n="post">Дописи</span>`,
+  "video": `📽️<span data-i18n="video">Відео</span>`,
+  "plus-button": `<i class="icon">🧿</i>`,
+  "plus-desktop-button": "🧿"
+};
+
+
+const independenceIcons = {
+  "account-desktop-link": (user) =>
+    `🇺🇦<span class="icon-text">${user.name} ${user.supername}</span>`,
+  "register-link": "💙💛",
+  "logout-link": "🚪",
+  "auth-link": `🕊️<span data-i18n="signIn">Увійти</span>`,
+  "smart-post": `📝<span data-i18n="post">Дописи</span>`,
+  "smart-video": `📹<span data-i18n="video">Відео</span>`,
+  "smart-settings": `💙💛🕊️<span data-i18n="settings">Налаштування</span>`,
+  "settings": `💙💛🕊️<span data-i18n="settings">Налаштування</span>`,
+  "post": `📝<span data-i18n="post">Дописи</span>`,
+  "video": `📹<span data-i18n="video">Відео</span>`,
+  "plus-button": `<i class="icon">🌾</i>`,
+  "plus-desktop-button": "🌾",
+  "logo-text": "VideoVortex 💙💛"
+};
+
 
 /* ================================
    📅 HOLIDAY SYSTEM
@@ -900,79 +1024,113 @@ let EggTimeout = null;
 
 document.addEventListener("DOMContentLoaded", () => {
   const today = new Date();
+
   const month = today.getMonth() + 1;
   const day = today.getDate();
 
   const logo = document.getElementById("logo");
 
   /* ================= HALLOWEEN ================= */
+
   const isHalloween =
     month === 10 && (day === 30 || day === 31);
 
+
+  /* ================= ST. NICHOLAS ================= */
+
+  const isStNicholas =
+    month === 12 && day === 5;
+
+
   /* ================= NEW YEAR ================= */
+
   const isNewYear =
     (month === 12 && day >= 15) ||
     (month === 1 && day <= 25);
 
+
   /* ================= VALENTINE ================= */
+
   const isValentine =
     month === 2 && (day === 13 || day === 14);
 
+
   /* ================= UKRAINE INDEPENDENCE ================= */
+
   const isIndependenceUkraine =
     month === 8 && (day === 23 || day === 24);
 
+
   /* ================= VYSHYVANKA DAY ================= */
+
   const isVyshyvanka =
     month === 5 && (day === 20 || day === 21);
 
+
   /* ================= EASTER PERIOD ================= */
+
   const isEaster =
     month === 4 && day >= 10 && day <= 25;
 
-  /*
-   * Визначаємо одне активне свято.
-   * Це не дозволяє кільком наборам іконок
-   * перезаписувати один одного.
-   */
+
+  /* ================= ACTIVE THEME ================= */
+
   let activeIcons = null;
   let activeTheme = null;
 
   if (isHalloween) {
     activeIcons = halloweenIcons;
     activeTheme = "halloween";
+
+  } else if (isStNicholas) {
+    activeIcons = stNicholasIcons;
+    activeTheme = "stnicholas";
+
   } else if (isNewYear) {
     activeIcons = newyearIcons;
     activeTheme = "newyear";
+
   } else if (isValentine) {
     activeIcons = valentineIcons;
     activeTheme = "valentine";
+
   } else if (isVyshyvanka) {
     activeIcons = vyshyvankaIcons;
     activeTheme = "vyshyvanka";
+
   } else if (isIndependenceUkraine) {
     activeIcons = independenceIcons;
     activeTheme = "independence";
+
   } else if (isEaster) {
     activeIcons = Icons;
     activeTheme = "easter";
   }
 
-  /*
-   * Спочатку вимикаємо попередні ефекти.
-   * Потім активуємо тільки потрібну тему.
-   */
+
+  /* ================= RESET OLD EFFECTS ================= */
+
   deactivateHalloweenMode();
   deactivateGirland();
   deactivateNewYearMode();
+  deactivateStNicholasMode();
   deactivateVyshyvankaMode();
   deactivateIndepedenceMode();
+  deactivateEasterMode();
 
   restoreIcons();
 
+
+  /* ================= ACTIVATE THEME ================= */
+
   switch (activeTheme) {
+
     case "halloween":
       activateHalloweenMode();
+      break;
+
+    case "stnicholas":
+      activateStNicholasMode();
       break;
 
     case "newyear":
@@ -987,38 +1145,46 @@ document.addEventListener("DOMContentLoaded", () => {
     case "independence":
       activateIndepedenceMode();
       break;
+
+    case "easter":
+      activateEasterMode();
+      break;
   }
 
-  /*
-   * Важливо: застосовуємо іконки лише ПІСЛЯ
-   * відновлення оригінального HTML.
-   */
+
+  /* ================= APPLY ICONS ================= */
+
   if (activeIcons) {
     applyIcons(activeIcons);
+
     console.log(
       "VideoVortex: святкові іконки застосовано:",
       activeTheme
     );
+
   } else {
     console.log("VideoVortex: стандартні іконки");
   }
 
+
   /* ================= NEW YEAR EASTER EGG ================= */
 
-  if (isNewYear && logo && !logo.dataset.bound) {
+  if (
+    isNewYear &&
+    logo &&
+    !logo.dataset.bound
+  ) {
     logo.dataset.bound = "true";
-
-    let logoClickCount = 0;
-    let logoClickTimer = null;
 
     logo.addEventListener("click", () => {
       logoClickCount++;
 
       clearTimeout(logoClickTimer);
 
-      if (logoClickCount === 3) {
+      if (logoClickCount >= 3) {
         logoClickCount = 0;
         launchNewYearEgg();
+
       } else {
         logoClickTimer = setTimeout(() => {
           logoClickCount = 0;
@@ -1026,7 +1192,37 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   }
+
 });
+
+
+/* ================================
+   🎨 LOGO MANAGEMENT
+   ================================ */
+
+function setSeasonalLogo(src) {
+  const logo = document.getElementById("logo");
+
+  if (!logo) return;
+
+  if (logo.dataset.originalSrc === undefined) {
+    logo.dataset.originalSrc =
+      logo.getAttribute("src") || "";
+  }
+
+  logo.setAttribute("src", src);
+}
+
+
+function restoreSeasonalLogo() {
+  const logo = document.getElementById("logo");
+
+  if (!logo) return;
+
+  if (logo.dataset.originalSrc !== undefined) {
+    logo.setAttribute("src", logo.dataset.originalSrc);
+  }
+}
 
 
 /* ================================
@@ -1040,7 +1236,6 @@ function activateHalloweenMode() {
 
   styleButtons("#ff7518", "black");
 
-  // Не створюємо повторних кажанів.
   if (!document.querySelector(".bat")) {
     for (let i = 0; i < 5; i++) {
       const bat = document.createElement("div");
@@ -1078,12 +1273,37 @@ function activateHalloweenMode() {
   }
 }
 
+
 function deactivateHalloweenMode() {
   document.body.classList.remove("halloween");
 
   document.querySelectorAll(".bat, .fog").forEach(el => {
     el.remove();
   });
+
+  resetButtonColors();
+}
+
+
+/* ================================
+   🎅 ST. NICHOLAS
+   ================================ */
+
+function activateStNicholasMode() {
+  document.body.classList.add("st-nicholas");
+
+  console.log("🎅 День Святого Миколая увімкнено!");
+
+  styleButtons("#dceeff", "#173b65");
+
+  startSnow();
+}
+
+
+function deactivateStNicholasMode() {
+  document.body.classList.remove("st-nicholas");
+
+  stopSnow();
 
   resetButtonColors();
 }
@@ -1102,6 +1322,7 @@ function activateGirland() {
   }
 }
 
+
 function deactivateGirland() {
   const girland = document.getElementById("girland");
 
@@ -1111,6 +1332,7 @@ function deactivateGirland() {
   }
 }
 
+
 function activateNewYearMode() {
   document.body.classList.add("newyear");
 
@@ -1118,18 +1340,11 @@ function activateNewYearMode() {
 
   startSnow();
 
-  const logo = document.getElementById("logo");
-
-  if (logo) {
-    if (!logo.dataset.originalSrc) {
-      logo.dataset.originalSrc = logo.getAttribute("src") || "";
-    }
-
-    logo.src = "VideoVortex_new_year's_logo.jpg";
-  }
+  setSeasonalLogo("VideoVortex_new_year's_logo.jpg");
 
   styleButtons("#b0e6ff", "#00344f");
 }
+
 
 function deactivateNewYearMode() {
   document.body.classList.remove("newyear");
@@ -1137,11 +1352,7 @@ function deactivateNewYearMode() {
   stopSnow();
   closeNewYearPopup();
 
-  const logo = document.getElementById("logo");
-
-  if (logo && logo.dataset.originalSrc !== undefined) {
-    logo.setAttribute("src", logo.dataset.originalSrc);
-  }
+  restoreSeasonalLogo();
 
   resetButtonColors();
 }
@@ -1152,25 +1363,16 @@ function deactivateNewYearMode() {
    ================================ */
 
 function activateVyshyvankaMode() {
-  const logo = document.getElementById("logo");
-
-  if (logo) {
-    if (!logo.dataset.originalSrc) {
-      logo.dataset.originalSrc = logo.getAttribute("src") || "";
-    }
-
-    logo.src = "VideoVortex_logo_embriodery.jpg";
-  }
+  setSeasonalLogo("VideoVortex_logo_embriodery.jpg");
 
   styleButtons("#8B0000", "#1C1C1C");
+
+  console.log("🧵 День вишиванки увімкнено!");
 }
 
-function deactivateVyshyvankaMode() {
-  const logo = document.getElementById("logo");
 
-  if (logo && logo.dataset.originalSrc !== undefined) {
-    logo.setAttribute("src", logo.dataset.originalSrc);
-  }
+function deactivateVyshyvankaMode() {
+  restoreSeasonalLogo();
 
   resetButtonColors();
 }
@@ -1181,60 +1383,84 @@ function deactivateVyshyvankaMode() {
    ================================ */
 
 function activateIndepedenceMode() {
-  const logo = document.getElementById("logo");
-
-  if (logo) {
-    if (!logo.dataset.originalSrc) {
-      logo.dataset.originalSrc = logo.getAttribute("src") || "";
-    }
-
-    logo.src = "VideoVortex_logo_indepedence.jpg";
-  }
+  setSeasonalLogo("VideoVortex_logo_indepedence.jpg");
 
   styleButtons("#0057B7", "#FFDD00");
+
+  console.log("🇺🇦 День Незалежності увімкнено!");
 }
 
-function deactivateIndepedenceMode() {
-  const logo = document.getElementById("logo");
 
-  if (logo && logo.dataset.originalSrc !== undefined) {
-    logo.setAttribute("src", logo.dataset.originalSrc);
-  }
+function deactivateIndepedenceMode() {
+  restoreSeasonalLogo();
 
   resetButtonColors();
 }
 
 
 /* ================================
-   ❄️ SNOWFALL & EASTER EGG
+   🐣 EASTER
+   ================================ */
+
+function activateEasterMode() {
+  document.body.classList.add("easter");
+
+  console.log("🐣 Великодню тему увімкнено!");
+}
+
+
+function deactivateEasterMode() {
+  document.body.classList.remove("easter");
+}
+
+
+/* ================================
+   ❄️ SNOWFALL
    ================================ */
 
 function startSnow() {
   if (snowInterval) return;
 
+  if (
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    return;
+  }
+
   snowInterval = setInterval(() => {
     const flake = document.createElement("div");
 
     flake.className = "snowflake";
+
     flake.textContent =
-      ["❄️", "❅", "❆"][Math.floor(Math.random() * 3)];
+      ["❄️", "❅", "❆"][
+        Math.floor(Math.random() * 3)
+      ];
 
     flake.style.position = "fixed";
     flake.style.left = Math.random() * 100 + "vw";
     flake.style.top = "-10px";
+
     flake.style.fontSize =
       Math.random() * 25 + 10 + "px";
+
     flake.style.opacity =
       Math.random() * 0.8 + 0.2;
+
     flake.style.animation = "fall 4s linear forwards";
     flake.style.pointerEvents = "none";
     flake.style.zIndex = "9999";
 
     document.body.appendChild(flake);
 
-    setTimeout(() => flake.remove(), 5000);
+    setTimeout(() => {
+      flake.remove();
+    }, 5000);
+
   }, 150);
 }
+
 
 function stopSnow() {
   if (snowInterval) {
@@ -1246,6 +1472,11 @@ function stopSnow() {
     flake.remove();
   });
 }
+
+
+/* ================================
+   🎁 NEW YEAR EASTER EGG
+   ================================ */
 
 function launchNewYearEgg() {
   startSnow();
@@ -1266,6 +1497,7 @@ function launchNewYearEgg() {
   }, 120000);
 }
 
+
 function closeNewYearPopup() {
   const popup = document.getElementById("newyear--egg");
 
@@ -1278,108 +1510,6 @@ function closeNewYearPopup() {
     EggTimeout = null;
   }
 }
-
-
-/* ================================
-   🔳 ICON SYSTEM
-   ================================ */
-
-const halloweenIcons = {
-  "account-desktop-link": (user) =>
-    `🕸<span class="icon-text">${user.name} ${user.supername}</span>`,
-  "register-link": "🕸",
-  "logout-link": "🚪",
-  "auth-link": `🚪<span data-i18n="signIn">Увійти</span>`,
-  "smart-post": `👻<span data-i18n="post">Дописи</span>`,
-  "smart-video": `🦇<span data-i18n="video">Відео</span>`,
-  "smart-settings": `🧪<span data-i18n="settings">Налаштування</span>`,
-  "settings": `🧪<span data-i18n="settings">Налаштування</span>`,
-  "post": `👻<span data-i18n="post">Дописи</span>`,
-  "video": `🦇<span data-i18n="video">Відео</span>`,
-  "plus-button": `<i class="icon">🎃</i>`,
-  "plus-desktop-button": "🎃"
-};
-
-const newyearIcons = {
-  "account-desktop-link": (user) =>
-    `⛄<span class="icon-text">${user.name} ${user.supername}</span>`,
-  "register-link": "⛄",
-  "logout-link": "🚪",
-  "auth-link": `🚪<span data-i18n="signIn">Увійти</span>`,
-  "smart-post": `❄️<span data-i18n="post">Дописи</span>`,
-  "smart-video": `🎬<span data-i18n="video">Відео</span>`,
-  "smart-settings": `🎁<span data-i18n="settings">Налаштування</span>`,
-  "settings": `🎁<span data-i18n="settings">Налаштування</span>`,
-  "post": `❄️<span data-i18n="post">Дописи</span>`,
-  "video": `🎬<span data-i18n="video">Відео</span>`,
-  "plus-button": `<i class="icon">🎄</i>`,
-  "plus-desktop-button": "🎄"
-};
-
-const valentineIcons = {
-  "account-desktop-link": (user) =>
-    `❤️<span class="icon-text">${user.name} ${user.supername}</span>`,
-  "register-link": "💖",
-  "logout-link": "🚪",
-  "auth-link": `💘<span data-i18n="signIn">Увійти</span>`,
-  "smart-post": `💌<span data-i18n="post">Дописи</span>`,
-  "smart-video": `💞<span data-i18n="video">Відео</span>`,
-  "smart-settings": `💌<span data-i18n="settings">Налаштування</span>`,
-  "settings": `💌<span data-i18n="settings">Налаштування</span>`,
-  "post": `💌<span data-i18n="post">Дописи</span>`,
-  "video": `💞<span data-i18n="video">Відео</span>`,
-  "plus-button": `<i class="icon">💝</i>`,
-  "plus-desktop-button": "💝"
-};
-
-const Icons = {
-  "account-desktop-link": (user) =>
-    `🐣<span class="icon-text">${user.name} ${user.supername}</span>`,
-  "register-link": "🥚",
-  "logout-link": "🚪",
-  "auth-link": `🐰<span data-i18n="signIn">Увійти</span>`,
-  "smart-post": `🌸<span data-i18n="post">Дописи</span>`,
-  "smart-video": `🐥<span data-i18n="video">Відео</span>`,
-  "smart-settings": `🐣<span data-i18n="settings">Налаштування</span>`,
-  "settings": `🐣<span data-i18n="settings">Налаштування</span>`,
-  "post": `🌸<span data-i18n="post">Дописи</span>`,
-  "video": `🐥<span data-i18n="video">Відео</span>`,
-  "plus-button": `<i class="icon">🧺</i>`,
-  "plus-desktop-button": "🧺"
-};
-
-const vyshyvankaIcons = {
-  "account-desktop-link": (user) =>
-    `🧵<span class="icon-text">${user.name} ${user.supername}</span>`,
-  "register-link": "🪡",
-  "logout-link": "🚪",
-  "auth-link": `🧶<span data-i18n="signIn">Увійти</span>`,
-  "smart-post": `🪢<span data-i18n="post">Дописи</span>`,
-  "smart-video": `📽️<span data-i18n="video">Відео</span>`,
-  "smart-settings": `🧵🪡<span data-i18n="settings">Налаштування</span>`,
-  "settings": `🧵🪡<span data-i18n="settings">Налаштування</span>`,
-  "post": `🪢<span data-i18n="post">Дописи</span>`,
-  "video": `📽️<span data-i18n="video">Відео</span>`,
-  "plus-button": `<i class="icon">🧿</i>`,
-  "plus-desktop-button": "🧿"
-};
-
-const independenceIcons = {
-  "account-desktop-link": (user) =>
-    `🇺🇦<span class="icon-text">${user.name} ${user.supername}</span>`,
-  "register-link": "💙💛",
-  "logout-link": "🚪",
-  "auth-link": `🕊️<span data-i18n="signIn">Увійти</span>`,
-  "smart-post": `📝<span data-i18n="post">Дописи</span>`,
-  "smart-video": `📹<span data-i18n="video">Відео</span>`,
-  "smart-settings": `💙💛🕊️<span data-i18n="settings">Налаштування</span>`,
-  "settings": `💙💛🕊️<span data-i18n="settings">Налаштування</span>`,
-  "post": `📝<span data-i18n="post">Дописи</span>`,
-  "video": `📹<span data-i18n="video">Відео</span>`,
-  "plus-button": `<i class="icon">🌾</i>`,
-  "plus-desktop-button": "🌾",
-  "logo-text": "VideoVortex 💙💛"
-};
 
 
 /* ================================
@@ -1397,13 +1527,9 @@ function applyIcons(set, user = null) {
     }
 
     if (typeof icon === "function") {
-      /*
-       * Якщо дані користувача ще не передано,
-       * зберігаємо наявний текст і додаємо святковий
-       * символ, не стираючи ім'я користувача.
-       */
       if (user) {
         el.innerHTML = icon(user);
+
       } else {
         const template = icon({
           name: "",
@@ -1423,6 +1549,7 @@ function applyIcons(set, user = null) {
   }
 }
 
+
 function restoreIcons() {
   document.querySelectorAll("[data-original-html]").forEach(el => {
     el.innerHTML = el.dataset.originalHtml;
@@ -1436,13 +1563,11 @@ function restoreIcons() {
 
 function styleButtons(bg, color) {
   document.querySelectorAll("button, .btn").forEach(btn => {
-    /*
-     * Зберігаємо початкові стилі тільки один раз,
-     * щоб святкові кольори не перезаписували їх.
-     */
+
     if (btn.dataset.originalColorsSaved !== "true") {
       btn.dataset.originalBg = btn.style.backgroundColor;
       btn.dataset.originalColor = btn.style.color;
+
       btn.dataset.originalColorsSaved = "true";
     }
 
@@ -1451,8 +1576,10 @@ function styleButtons(bg, color) {
   });
 }
 
+
 function resetButtonColors() {
   document.querySelectorAll("button, .btn").forEach(btn => {
+
     if (btn.dataset.originalColorsSaved !== "true") {
       return;
     }

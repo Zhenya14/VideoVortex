@@ -2404,6 +2404,50 @@ body.halloween {
   from { background-position: 0 0; }
   to { background-position: 100% 0; }
 }
+
+/* ==========================================
+   🎅 ST. NICHOLAS THEME
+   ========================================== */
+
+body.st-nicholas {
+  --st-nicholas-accent: #b9dcff;
+  --st-nicholas-secondary: #e8f4ff;
+}
+
+/* Святкове оформлення кнопок */
+body.st-nicholas button,
+body.st-nicholas .btn {
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+/* Сніг */
+.snowflake {
+  position: fixed;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+}
+
+@keyframes fall {
+  0% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  100% {
+    transform: translateY(110vh) rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake {
+    display: none !important;
+    animation: none !important;
+  }
+}
+
 .hidden {
 display: none;
 }
