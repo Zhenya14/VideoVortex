@@ -2,24 +2,31 @@
 (function (global) {
   'use strict';
 
-  const MAX_PHOTOS_PER_POST = 20;
-  const STORY_DURATION = 86400000;
+  // =========================================
+  // CONFIGURATION
+  // =========================================
 
-  // =========================
-  // HELPERS
-  // =========================
+  const MAX_PHOTOS_PER_POST = 20;
+  const STORY_DURATION = 24 * 60 * 60 * 1000;
+
+  const AI_DESCRIPTION_URL =
+    'https://us-central1-videovortex-235cd.cloudfunctions.net/generateDescription';
+
+  // =========================================
+  // USER AND GENERAL HELPERS
+  // =========================================
 
   function getCurrentUser() {
-    return global.VVState.currentUser;
+    return global.VVState?.currentUser || null;
   }
 
   function getCurrentUserData() {
-    return global.VVState.currentUserData || {};
+    return global.VVState?.currentUserData || {};
   }
 
   function getAuthorName(user, userData) {
-    return userData.name ||
-      user.email?.split('@')[0] ||
+    return userData?.name ||
+      user?.email?.split('@')[0] ||
       'Користувач';
   }
 
@@ -27,24 +34,31 @@
     return {
       author: authorName,
       authorUid: user.uid,
+
       authorAvatar: global.VV.resolveAvatarUrl(
-        userData.avatar || userData.avatarId
+        userData?.avatar || userData?.avatarId
       ),
+
       authorColor: global.VV.sanitizeSolidColor(
-        userData.color,
+        userData?.color,
         authorName
       ),
+
       email: user.email || ''
     };
   }
 
   function notify(scope, type, message, extra = {}) {
-    global.VVFeedback.notify({
+    global.VVFeedback?.notify({
       scope,
       type,
       message,
       ...extra
     });
+  }
+
+  function showToast(message, type = 'success') {
+    global.VV.showToast?.(message, type);
   }
 
   function getFilePath(name) {
@@ -53,42 +67,185 @@
       .replace(/[^\w.\-]/g, '_');
   }
 
+  function canPost() {
+    if (!getCurrentUser()) {
+      notify('upload', 'error', 'Увійдіть в акаунт, щоб публікувати матеріали.');
+      return false;
+    }
+
+    if (typeof global.VVState?.canUserPost !== 'function') {
+      notify('upload', 'error', 'Не вдалося перевірити можливість публікації.');
+      return false;
+    }
+
+    if (!global.VVState.canUserPost()) {
+      return false;
+    }
+
+    return true;
+  }
+
+  function getSubmitButton(form) {
+    return form?.querySelector('button[type="submit"]') || null;
+  }
+
+  function setButtonLoading(button, loading) {
+    if (!button) return;
+
+    if (loading) {
+      if (!button.dataset.originalHtml) {
+        button.dataset.originalHtml = button.innerHTML;
+      }
+
+      button.disabled = true;
+      button.innerHTML = '⏳ Завантаження...';
+    } else {
+      button.disabled = false;
+
+      if (button.dataset.originalHtml) {
+        button.innerHTML = button.dataset.originalHtml;
+        delete button.dataset.originalHtml;
+      }
+    }
+  }
+
+  function getInputValue(id) {
+    return document.getElementById(id)?.value?.trim() || '';
+  }
+
+  function getCheckboxValue(id) {
+    return Boolean(document.getElementById(id)?.checked);
+  }
+
+  function resetForm(form) {
+    form?.reset();
+  }
+
+  // =========================================
+  // STORAGE
+  // =========================================
+
   async function uploadFile(path, file) {
+    if (!global.storage) {
+      throw new Error('Firebase Storage недоступний.');
+    }
+
+    if (!file) {
+      throw new Error('Файл не вибрано.');
+    }
+
     const ref = global.storage.ref(path);
 
     await ref.put(file);
 
-    return ref.getDownloadURL();
+    return await ref.getDownloadURL();
   }
 
-  function canPost() {
-    return global.VVState.canUserPost();
-  }
+  // =========================================
+  // DATABASE PUBLISHING
+  // =========================================
 
-  function getSubmitButton(form) {
-    return form.querySelector('button[type="submit"]');
-  }
+  /*
+   * Порядок публікації:
+   *
+   * 1. Створюємо унікальний ID.
+   * 2. Записуємо матеріал в основну колекцію.
+   * 3. Якщо потрібно — окремо записуємо його у стрічку.
+   *
+   * Це важливо, оскільки Firebase Rules стрічки
+   * перевіряють наявність автора в основній колекції.
+   *
+   * Якщо запис у стрічку не вдався, основний матеріал
+   * не видаляється.
+   */
 
-  // Записує публікацію в основну базу та стрічку.
-  // Обидва записи отримують однаковий ID.
-  async function publishToDatabase(collection, feedCollection, data, options = {}) {
-    const ref = global.db.ref(collection).push();
-    const updates = {};
-
-    updates[`${collection}/${ref.key}`] = data;
-
-    if (options.addToFeed !== false && feedCollection) {
-      updates[`${feedCollection}/${ref.key}`] = data;
+  async function publishToDatabase(
+    collection,
+    feedCollection,
+    data,
+    options = {}
+  ) {
+    if (!global.db) {
+      throw new Error('Firebase Database недоступна.');
     }
 
-    await global.db.ref().update(updates);
+    const primaryRef = global.db.ref(collection).push();
 
-    return ref.key;
+    if (!primaryRef.key) {
+      throw new Error('Не вдалося створити ID публікації.');
+    }
+
+    const id = primaryRef.key;
+
+    // Спочатку основний запис.
+    await primaryRef.set(data);
+
+    let feedPublished = false;
+    let feedError = null;
+
+    // Потім копія у стрічку.
+    if (feedCollection && options.addToFeed !== false) {
+      try {
+        await global.db.ref(`${feedCollection}/${id}`).set(data);
+        feedPublished = true;
+      } catch (error) {
+        feedError = error;
+
+        console.error(
+          `VideoVortex: не вдалося додати запис до ${feedCollection}:`,
+          error
+        );
+
+        /*
+         * Перевіряємо, чи не встиг Firebase зберегти запис,
+         * навіть якщо клієнт отримав помилку мережі.
+         */
+        try {
+          const snapshot = await global.db
+            .ref(`${feedCollection}/${id}`)
+            .once('value');
+
+          const existing = snapshot.val();
+
+          if (
+            existing &&
+            existing.authorUid === data.authorUid
+          ) {
+            feedPublished = true;
+            feedError = null;
+          }
+        } catch (checkError) {
+          console.warn(
+            'Не вдалося перевірити запис у стрічці:',
+            checkError
+          );
+        }
+      }
+    }
+
+    return {
+      id,
+      feedPublished,
+      feedError
+    };
   }
 
-  // =========================
+  function showPublishResult(result, type) {
+    if (result.feedPublished || type === 'private') {
+      return;
+    }
+
+    if (result.feedError) {
+      showToast(
+        'Матеріал збережено, але не вдалося додати його до стрічки. Перевірте Firebase Rules.',
+        'warning'
+      );
+    }
+  }
+
+  // =========================================
   // AI VIDEO DESCRIPTION
-  // =========================
+  // =========================================
 
   async function generateVideoDescription(button) {
     const titleInput = document.getElementById('video-title-input');
@@ -97,9 +254,15 @@
     const title = titleInput?.value.trim();
 
     if (!title) {
-      notify('upload-video', 'error', 'Спочатку введіть назву відео!', {
-        fields: ['#video-title-input']
-      });
+      notify(
+        'upload-video',
+        'error',
+        'Спочатку введіть назву відео!',
+        {
+          fields: ['#video-title-input']
+        }
+      );
+
       return;
     }
 
@@ -107,6 +270,7 @@
 
     try {
       button.disabled = true;
+      button.innerHTML = '⏳ Генерується...';
 
       notify(
         'upload-video',
@@ -118,30 +282,31 @@
         }
       );
 
-      button.innerHTML = '⏳ Генерується...';
+      const response = await fetch(AI_DESCRIPTION_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          text: title,
+          language: 'uk'
+        })
+      });
 
-      const response = await fetch(
-        'https://us-central1-videovortex-235cd.cloudfunctions.net/generateDescription',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            text: title,
-            language: 'uk'
-          })
-        }
-      );
+      let data;
 
-      const data = await response.json();
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error('Сервер повернув некоректну відповідь.');
+      }
 
       if (!response.ok) {
-        throw new Error(data.error || 'Помилка сервера');
+        throw new Error(data?.error || 'Помилка сервера.');
       }
 
       if (!data?.result) {
-        throw new Error('ШІ не повернув опис');
+        throw new Error('ШІ не повернув опис.');
       }
 
       if (descInput) {
@@ -149,6 +314,10 @@
 
         descInput.dispatchEvent(
           new Event('input', { bubbles: true })
+        );
+
+        descInput.dispatchEvent(
+          new Event('change', { bubbles: true })
         );
       }
 
@@ -173,9 +342,9 @@
     }
   }
 
-  // =========================
+  // =========================================
   // VIDEO THUMBNAIL
-  // =========================
+  // =========================================
 
   function generateVideoThumbnail(videoFile) {
     return new Promise((resolve, reject) => {
@@ -186,6 +355,7 @@
 
       const cleanup = () => {
         URL.revokeObjectURL(objectUrl);
+
         video.removeAttribute('src');
         video.load();
       };
@@ -195,6 +365,7 @@
 
         finished = true;
         cleanup();
+
         reject(new Error(message));
       };
 
@@ -203,12 +374,14 @@
       video.playsInline = true;
 
       video.onloadedmetadata = () => {
-        const maxTime = Math.min(video.duration, 30);
+        const duration = video.duration;
 
-        if (!Number.isFinite(maxTime) || maxTime <= 0) {
-          fail('Не вдалося визначити тривалість відео');
+        if (!Number.isFinite(duration) || duration <= 0) {
+          fail('Не вдалося визначити тривалість відео.');
           return;
         }
+
+        const maxTime = Math.min(duration, 30);
 
         video.currentTime = Math.random() * maxTime;
       };
@@ -219,13 +392,18 @@
         try {
           const canvas = document.createElement('canvas');
 
-          canvas.width = 640;
-          canvas.height = 360;
+          const width = video.videoWidth || 640;
+          const height = video.videoHeight || 360;
+
+          const scale = Math.min(640 / width, 360 / height);
+
+          canvas.width = Math.max(1, Math.round(width * scale));
+          canvas.height = Math.max(1, Math.round(height * scale));
 
           const ctx = canvas.getContext('2d');
 
           if (!ctx) {
-            fail('Не вдалося створити Canvas');
+            fail('Не вдалося створити Canvas.');
             return;
           }
 
@@ -246,7 +424,7 @@
             if (blob) {
               resolve(blob);
             } else {
-              reject(new Error('Не вдалося створити обкладинку'));
+              reject(new Error('Не вдалося створити обкладинку.'));
             }
           }, 'image/jpeg', 0.85);
 
@@ -256,7 +434,7 @@
       };
 
       video.onerror = () => {
-        fail('Не вдалося прочитати відео');
+        fail('Не вдалося прочитати відео.');
       };
 
       video.src = objectUrl;
@@ -264,53 +442,54 @@
     });
   }
 
-  // =========================
-  // VIDEO DATA
-  // =========================
+  // =========================================
+  // BANDURA METADATA
+  // =========================================
 
   function getBanduraData() {
     const toggle = document.getElementById('video-bandura-toggle');
 
-    if (!toggle?.checked) return null;
+    if (!toggle?.checked) {
+      return null;
+    }
 
-    const tempo = document.getElementById('bandura-tempo')?.value;
-    const year = document.getElementById('bandura-year')?.value;
+    const tempo = getInputValue('bandura-tempo');
+    const year = getInputValue('bandura-year');
 
     return {
       style:
-        document.getElementById('bandura-style')?.value || 'Соло',
+        getInputValue('bandura-style') || 'Соло',
 
       key:
-        document.getElementById('bandura-key')?.value.trim() || '',
+        getInputValue('bandura-key'),
 
       difficulty:
-        document.getElementById('bandura-difficulty')?.value ||
-        'Початковий',
+        getInputValue('bandura-difficulty') || 'Початковий',
 
       tempo: tempo ? Number(tempo) : '',
 
       slowMode:
-        Boolean(document.getElementById('bandura-slow')?.checked),
+        getCheckboxValue('bandura-slow'),
 
       event:
-        document.getElementById('bandura-event')?.value.trim() || '',
+        getInputValue('bandura-event'),
 
       year: year ? Number(year) : '',
 
       performer:
-        document.getElementById('bandura-performer')?.value.trim() || '',
+        getInputValue('bandura-performer'),
 
       tags:
-        document.getElementById('bandura-tags')?.value.trim() || '',
+        getInputValue('bandura-tags'),
 
       markers:
-        document.getElementById('bandura-markers')?.value.trim() || ''
+        getInputValue('bandura-markers')
     };
   }
 
-  // =========================
+  // =========================================
   // VIDEO UPLOAD
-  // =========================
+  // =========================================
 
   async function handleVideoUpload(e) {
     e.preventDefault();
@@ -321,17 +500,14 @@
     const user = getCurrentUser();
     const userData = getCurrentUserData();
 
-    const title =
-      document.getElementById('video-title-input')?.value.trim();
-
-    const description =
-      document.getElementById('video-desc-input')?.value.trim() || '';
+    const title = getInputValue('video-title-input');
+    const description = getInputValue('video-desc-input');
 
     const videoFile =
-      document.getElementById('video-file-input')?.files[0];
+      document.getElementById('video-file-input')?.files?.[0];
 
     const thumbFile =
-      document.getElementById('thumb-file-input')?.files[0];
+      document.getElementById('thumb-file-input')?.files?.[0];
 
     const channelChoice =
       document.getElementById('upload-channel-select')?.value || 'main';
@@ -340,7 +516,7 @@
       notify(
         'upload-video',
         'error',
-        'Виберіть відео та введіть назву',
+        'Виберіть відео та введіть назву.',
         {
           fields: [
             !title ? '#video-title-input' : null,
@@ -354,7 +530,7 @@
 
     const submitBtn = getSubmitButton(form);
 
-    if (submitBtn) submitBtn.disabled = true;
+    setButtonLoading(submitBtn, true);
 
     notify(
       'upload-video',
@@ -366,17 +542,19 @@
       }
     );
 
+    let databasePublished = false;
+
     try {
       const ts = Date.now();
       const safeName = getFilePath(videoFile.name);
 
-      // Відеофайл
+      // Завантаження відеофайлу.
       const videoUrl = await uploadFile(
         `videos/${user.uid}_${ts}_${safeName}`,
         videoFile
       );
 
-      // Обкладинка
+      // Завантаження або генерація обкладинки.
       let thumbnail = '';
 
       if (thumbFile) {
@@ -385,34 +563,43 @@
           thumbFile
         );
       } else {
-        const generated = await generateVideoThumbnail(videoFile);
+        try {
+          const generated = await generateVideoThumbnail(videoFile);
 
-        thumbnail = await uploadFile(
-          `thumbnails/${user.uid}_${ts}_generated.jpg`,
-          generated
-        );
+          thumbnail = await uploadFile(
+            `thumbnails/${user.uid}_${ts}_generated.jpg`,
+            generated
+          );
+        } catch (thumbnailError) {
+          console.warn(
+            'Не вдалося створити мініатюру:',
+            thumbnailError
+          );
+
+          // Відео можна опублікувати і без обкладинки.
+          thumbnail = '';
+        }
       }
 
-      // Канал
-      const isSecond =
+      // Вибір каналу.
+      const isSecondChannel =
         channelChoice === 'second' &&
         userData.channels?.second?.name;
 
-      const authorName = isSecond
+      const authorName = isSecondChannel
         ? userData.channels.second.name
         : getAuthorName(user, userData);
 
-      const autoDelete24h = Boolean(
-        document.getElementById('video-autodelete-check')?.checked
-      );
+      const autoDelete24h =
+        getCheckboxValue('video-autodelete-check');
 
-      const isPrivate = Boolean(
-        document.getElementById('video-private-check')?.checked
-      );
+      const isPrivate =
+        getCheckboxValue('video-private-check');
 
       const videoData = {
         title,
         description,
+
         url: videoUrl,
         thumbnail,
 
@@ -423,17 +610,14 @@
 
         private: isPrivate,
 
-        nsfw: Boolean(
-          document.getElementById('video-nsfw-check')?.checked
-        ),
+        nsfw:
+          getCheckboxValue('video-nsfw-check'),
 
-        domainRestrict: Boolean(
-          document.getElementById('video-domain-check')?.checked
-        ),
+        domainRestrict:
+          getCheckboxValue('video-domain-check'),
 
-        disabledComments: Boolean(
-          document.getElementById('video-nocomments-check')?.checked
-        ),
+        disabledComments:
+          getCheckboxValue('video-nocomments-check'),
 
         autoDelete24h,
 
@@ -446,8 +630,8 @@
         publishDate: new Date().toISOString()
       };
 
-      // Основна база + стрічка
-      const videoId = await publishToDatabase(
+      // Основна база + стрічка.
+      const result = await publishToDatabase(
         'videos',
         'feed/videos',
         videoData,
@@ -456,21 +640,25 @@
         }
       );
 
-      console.log('Video published:', videoId);
+      databasePublished = true;
 
-      form.reset();
+      console.log('Video published:', result.id);
+
+      if (isPrivate) {
+        showToast('Приватне відео успішно збережено!', 'success');
+      } else {
+        showToast('Відео успішно опубліковано!', 'success');
+        showPublishResult(result, 'video');
+      }
+
+      resetForm(form);
 
       document.getElementById('bandura-fields-box')
         ?.classList.add('hidden');
 
-      global.VVFeedback.clear('upload-video');
+      global.VVFeedback?.clear('upload-video');
 
-      global.VV.showToast(
-        'Відео успішно опубліковано!',
-        'success'
-      );
-
-      global.VVRouter.navigate('home');
+      global.VVRouter?.navigate('home');
 
     } catch (error) {
       console.error('Video upload error:', error);
@@ -478,17 +666,19 @@
       notify(
         'upload-video',
         'error',
-        'Помилка завантаження: ' + error.message
+        databasePublished
+          ? 'Відео збережено, але виникла помилка під час завершення публікації.'
+          : 'Помилка завантаження: ' + error.message
       );
 
     } finally {
-      if (submitBtn) submitBtn.disabled = false;
+      setButtonLoading(submitBtn, false);
     }
   }
 
-  // =========================
+  // =========================================
   // PHOTO UPLOAD
-  // =========================
+  // =========================================
 
   async function handlePhotoUpload(e) {
     e.preventDefault();
@@ -499,11 +689,8 @@
     const user = getCurrentUser();
     const userData = getCurrentUserData();
 
-    const title =
-      document.getElementById('photo-title-input')?.value.trim();
-
-    const description =
-      document.getElementById('photo-desc-input')?.value.trim() || '';
+    const title = getInputValue('photo-title-input');
+    const description = getInputValue('photo-desc-input');
 
     const files =
       document.getElementById('photo-files-input')?.files;
@@ -512,7 +699,7 @@
       notify(
         'upload-photo',
         'error',
-        'Додайте заголовок та хоча б одне фото',
+        'Додайте заголовок та хоча б одне фото.',
         {
           fields: [
             !title ? '#photo-title-input' : null,
@@ -524,31 +711,53 @@
       return;
     }
 
+    if (files.length > MAX_PHOTOS_PER_POST) {
+      notify(
+        'upload-photo',
+        'error',
+        `Можна додати не більше ${MAX_PHOTOS_PER_POST} фотографій в один допис.`,
+        {
+          fields: ['#photo-files-input']
+        }
+      );
+
+      return;
+    }
+
     const submitBtn = getSubmitButton(form);
 
-    if (submitBtn) submitBtn.disabled = true;
+    setButtonLoading(submitBtn, true);
 
     notify(
       'upload-photo',
       'loading',
-      'Публікація фото-допису...',
+      'Завантаження фотографій...',
       {
         dismissible: false,
         autoHideMs: 0
       }
     );
 
+    let databasePublished = false;
+
     try {
       const urls = [];
-      const selectedFiles = Array.from(files).slice(
-        0,
-        MAX_PHOTOS_PER_POST
-      );
-
+      const selectedFiles = Array.from(files);
       const ts = Date.now();
 
+      // Послідовне завантаження фотографій.
       for (let i = 0; i < selectedFiles.length; i++) {
         const file = selectedFiles[i];
+
+        notify(
+          'upload-photo',
+          'loading',
+          `Завантаження фотографії ${i + 1} із ${selectedFiles.length}...`,
+          {
+            dismissible: false,
+            autoHideMs: 0
+          }
+        );
 
         const url = await uploadFile(
           `photos/${user.uid}_${ts}_${i}_${getFilePath(file.name)}`,
@@ -573,25 +782,25 @@
         views: 0
       };
 
-      // Основна база + стрічка
-      const photoId = await publishToDatabase(
+      // Основна колекція photos + стрічка feed/photos.
+      const result = await publishToDatabase(
         'photos',
         'feed/photos',
         photoData
       );
 
-      console.log('Photo post published:', photoId);
+      databasePublished = true;
 
-      form.reset();
+      console.log('Photo post published:', result.id);
 
-      global.VVFeedback.clear('upload-photo');
+      showToast('Фото-допис успішно опубліковано!', 'success');
+      showPublishResult(result, 'photo');
 
-      global.VV.showToast(
-        'Фото-допис опубліковано!',
-        'success'
-      );
+      resetForm(form);
 
-      global.VVRouter.navigate('photos');
+      global.VVFeedback?.clear('upload-photo');
+
+      global.VVRouter?.navigate('photos');
 
     } catch (error) {
       console.error('Photo upload error:', error);
@@ -599,33 +808,36 @@
       notify(
         'upload-photo',
         'error',
-        'Помилка: ' + error.message
+        databasePublished
+          ? 'Фото-допис збережено, але виникла помилка під час завершення публікації.'
+          : 'Помилка завантаження фотографій: ' + error.message
       );
 
     } finally {
-      if (submitBtn) submitBtn.disabled = false;
+      setButtonLoading(submitBtn, false);
     }
   }
 
-  // =========================
+  // =========================================
   // ARCHIVE UPLOAD
-  // =========================
+  // =========================================
 
   async function handleArchiveUpload(e) {
     e.preventDefault();
 
     if (!canPost()) return;
 
+    const form = e.currentTarget;
     const user = getCurrentUser();
 
     const file =
-      document.getElementById('archive-file-input')?.files[0];
+      document.getElementById('archive-file-input')?.files?.[0];
 
     if (!file) {
       notify(
         'archive',
         'error',
-        'Виберіть ZIP-файл',
+        'Виберіть ZIP-файл.',
         {
           fields: ['#archive-file-input']
         }
@@ -634,9 +846,23 @@
       return;
     }
 
-    const submitBtn = getSubmitButton(e.currentTarget);
+    if (
+      file.type &&
+      file.type !== 'application/zip' &&
+      !file.name.toLowerCase().endsWith('.zip')
+    ) {
+      notify(
+        'archive',
+        'error',
+        'Підтримуються лише ZIP-архіви.'
+      );
 
-    if (submitBtn) submitBtn.disabled = true;
+      return;
+    }
+
+    const submitBtn = getSubmitButton(form);
+
+    setButtonLoading(submitBtn, true);
 
     notify(
       'archive',
@@ -649,29 +875,31 @@
     );
 
     try {
+      const ts = Date.now();
+
       const url = await uploadFile(
-        `archives/${user.uid}/${Date.now()}_${getFilePath(file.name)}`,
+        `archives/${user.uid}/${ts}_${getFilePath(file.name)}`,
         file
       );
 
-      const pushRef = global.db.ref(
-        `users/${user.uid}/archive`
-      ).push();
+      const pushRef = global.db
+        .ref(`users/${user.uid}/archive`)
+        .push();
 
       await pushRef.set({
         id: pushRef.key,
         name: file.name,
         url,
         uid: user.uid,
-        createdAt: Date.now()
+        createdAt: ts
       });
 
-      e.currentTarget.reset();
+      resetForm(form);
 
       notify(
         'archive',
         'success',
-        'ZIP-архів завантажено!'
+        'ZIP-архів успішно завантажено!'
       );
 
     } catch (error) {
@@ -684,13 +912,13 @@
       );
 
     } finally {
-      if (submitBtn) submitBtn.disabled = false;
+      setButtonLoading(submitBtn, false);
     }
   }
 
-  // =========================
+  // =========================================
   // STORY UPLOAD
-  // =========================
+  // =========================================
 
   async function handleStoryUpload(e) {
     e.preventDefault();
@@ -702,16 +930,15 @@
     const userData = getCurrentUserData();
 
     const file =
-      document.getElementById('story-file-input')?.files[0];
+      document.getElementById('story-file-input')?.files?.[0];
 
-    const caption =
-      document.getElementById('story-caption-input')?.value.trim() || '';
+    const caption = getInputValue('story-caption-input');
 
     if (!file) {
       notify(
         'story-upload',
         'error',
-        'Виберіть фото або відео для історії',
+        'Виберіть фото або відео для історії.',
         {
           fields: ['#story-file-input']
         }
@@ -722,12 +949,12 @@
 
     const submitBtn = getSubmitButton(form);
 
-    if (submitBtn) submitBtn.disabled = true;
+    setButtonLoading(submitBtn, true);
 
     notify(
       'story-upload',
       'loading',
-      'Публікація історії...',
+      'Завантаження історії...',
       {
         dismissible: false,
         autoHideMs: 0
@@ -744,7 +971,11 @@
 
       const authorName = getAuthorName(user, userData);
 
-      await global.db.ref('stories').push({
+      const storyRef = global.db.ref('stories').push();
+
+      await storyRef.set({
+        id: storyRef.key,
+
         uid: user.uid,
         name: authorName,
 
@@ -768,17 +999,14 @@
         expiresAt: ts + STORY_DURATION
       });
 
-      form.reset();
+      resetForm(form);
 
-      global.VVFeedback.clear('story-upload');
+      global.VVFeedback?.clear('story-upload');
 
       document.getElementById('story-upload-modal')
         ?.classList.add('hidden');
 
-      global.VV.showToast(
-        'Історію додано на 24 години!',
-        'success'
-      );
+      showToast('Історію додано на 24 години!', 'success');
 
     } catch (error) {
       console.error('Story upload error:', error);
@@ -786,20 +1014,24 @@
       notify(
         'story-upload',
         'error',
-        'Помилка: ' + error.message
+        'Помилка публікації історії: ' + error.message
       );
 
     } finally {
-      if (submitBtn) submitBtn.disabled = false;
+      setButtonLoading(submitBtn, false);
     }
   }
 
-  // =========================
+  // =========================================
   // UPLOAD TABS
-  // =========================
+  // =========================================
 
   function setUploadTab(tab) {
     const tabs = ['video', 'photo', 'story'];
+
+    if (!tabs.includes(tab)) {
+      tab = 'video';
+    }
 
     tabs.forEach((name) => {
       document.getElementById(`upload-panel-${name}`)
@@ -833,14 +1065,12 @@
     setUploadTab('video');
   }
 
-  // =========================
+  // =========================================
   // PASTE IMAGE INTO STORY
-  // =========================
+  // =========================================
 
   function handleStoryPaste(e) {
-    const modal = document.getElementById(
-      'story-upload-modal'
-    );
+    const modal = document.getElementById('story-upload-modal');
 
     const storyInput = document.getElementById(
       'story-file-input'
@@ -882,24 +1112,32 @@
 
     if (!imageFile) return;
 
+    if (
+      typeof File !== 'function' ||
+      typeof DataTransfer === 'undefined'
+    ) {
+      showToast(
+        'Вставлення зображень із буфера не підтримується цим браузером.',
+        'error'
+      );
+
+      return;
+    }
+
     e.preventDefault();
 
     const mimeExt = (
       imageFile.type?.split('/')[1] || 'png'
     ).replace(/[^a-z0-9]/gi, '') || 'png';
 
-    const fileName = `clipboard_${Date.now()}.${mimeExt}`;
-
     const normalizedFile = new File(
       [imageFile],
-      fileName,
+      `clipboard_${Date.now()}.${mimeExt}`,
       {
         type: imageFile.type || `image/${mimeExt}`,
         lastModified: Date.now()
       }
     );
-
-    if (typeof DataTransfer === 'undefined') return;
 
     const dt = new DataTransfer();
 
@@ -918,7 +1156,7 @@
 
     const addedMsg = global.t?.('story-paste-added');
 
-    global.VV.showToast(
+    showToast(
       addedMsg && addedMsg !== 'story-paste-added'
         ? addedMsg
         : 'Зображення вставлено з буфера обміну',
@@ -926,14 +1164,42 @@
     );
   }
 
-  // =========================
+  // =========================================
+  // INITIALIZATION HELPERS
+  // =========================================
+
+  function bindForm(id, handler) {
+    const form = document.getElementById(id);
+
+    if (!form || form.dataset.bound === '1') {
+      return;
+    }
+
+    form.dataset.bound = '1';
+
+    form.addEventListener('submit', handler);
+  }
+
+  function bindClick(id, handler) {
+    const element = document.getElementById(id);
+
+    if (!element || element.dataset.bound === '1') {
+      return;
+    }
+
+    element.dataset.bound = '1';
+
+    element.addEventListener('click', handler);
+  }
+
+  // =========================================
   // INITIALIZATION
-  // =========================
+  // =========================================
 
   function initUploadView() {
     initUploadTabs();
 
-    // AI description
+    // AI description.
     const uploadView = document.getElementById('upload-view');
 
     if (
@@ -947,7 +1213,9 @@
           '.generate-description'
         );
 
-        if (!button || !uploadView.contains(button)) return;
+        if (!button || !uploadView.contains(button)) {
+          return;
+        }
 
         e.preventDefault();
 
@@ -955,7 +1223,7 @@
       });
     }
 
-    // Bandura
+    // Bandura fields.
     const banduraToggle = document.getElementById(
       'video-bandura-toggle'
     );
@@ -984,94 +1252,21 @@
       );
     }
 
-    // Video form
-    const videoForm = document.getElementById(
-      'video-upload-form'
-    );
+    // Upload forms.
+    bindForm('video-upload-form', handleVideoUpload);
+    bindForm('photo-upload-form', handlePhotoUpload);
+    bindForm('archive-upload-form', handleArchiveUpload);
+    bindForm('story-upload-form', handleStoryUpload);
 
-    if (
-      videoForm &&
-      videoForm.dataset.bound !== '1'
-    ) {
-      videoForm.dataset.bound = '1';
+    // Close story modal.
+    bindClick('close-story-upload-modal', () => {
+      global.VVFeedback?.clear('story-upload');
 
-      videoForm.addEventListener(
-        'submit',
-        handleVideoUpload
-      );
-    }
+      document.getElementById('story-upload-modal')
+        ?.classList.add('hidden');
+    });
 
-    // Photo form
-    const photoForm = document.getElementById(
-      'photo-upload-form'
-    );
-
-    if (
-      photoForm &&
-      photoForm.dataset.bound !== '1'
-    ) {
-      photoForm.dataset.bound = '1';
-
-      photoForm.addEventListener(
-        'submit',
-        handlePhotoUpload
-      );
-    }
-
-    // Archive form
-    const archiveForm = document.getElementById(
-      'archive-upload-form'
-    );
-
-    if (
-      archiveForm &&
-      archiveForm.dataset.bound !== '1'
-    ) {
-      archiveForm.dataset.bound = '1';
-
-      archiveForm.addEventListener(
-        'submit',
-        handleArchiveUpload
-      );
-    }
-
-    // Story form
-    const storyForm = document.getElementById(
-      'story-upload-form'
-    );
-
-    if (
-      storyForm &&
-      storyForm.dataset.bound !== '1'
-    ) {
-      storyForm.dataset.bound = '1';
-
-      storyForm.addEventListener(
-        'submit',
-        handleStoryUpload
-      );
-    }
-
-    // Close story modal
-    const closeStoryButton = document.getElementById(
-      'close-story-upload-modal'
-    );
-
-    if (
-      closeStoryButton &&
-      closeStoryButton.dataset.bound !== '1'
-    ) {
-      closeStoryButton.dataset.bound = '1';
-
-      closeStoryButton.addEventListener('click', () => {
-        global.VVFeedback.clear('story-upload');
-
-        document.getElementById('story-upload-modal')
-          ?.classList.add('hidden');
-      });
-    }
-
-    // Paste image
+    // Paste image into story.
     if (!global.__VVStoryPasteBound) {
       global.__VVStoryPasteBound = true;
 
@@ -1082,9 +1277,9 @@
     }
   }
 
-  // =========================
+  // =========================================
   // PUBLIC API
-  // =========================
+  // =========================================
 
   global.VVViews = global.VVViews || {};
 
