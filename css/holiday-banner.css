@@ -1,0 +1,399 @@
+/* Святковий інформаційний банер у стилі Liquid Glass */
+.vv-holiday-banner {
+  --vv-holiday-glow: rgba(125, 211, 252, .30);
+  --vv-holiday-tint: rgba(56, 189, 248, .16);
+  --vv-holiday-rim: rgba(186, 230, 253, .42);
+
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: max-content;
+  max-width: min(1120px, calc(100vw - 20px));
+  min-height: 48px;
+  padding: 10px 46px 10px 18px;
+  overflow: hidden;
+  isolation: isolate;
+  corner-shape: squircle;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--glass-border-strong);
+  background:
+    radial-gradient(115% 190% at 10% -10%, var(--vv-holiday-glow), transparent 64%),
+    linear-gradient(135deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .04) 48%, var(--vv-holiday-tint)),
+    var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: var(--glass-blur) blur(10px) saturate(190%);
+  backdrop-filter: var(--glass-blur) blur(10px) saturate(190%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .42),
+    inset 0 -1px 0 rgba(255, 255, 255, .08),
+    inset 1px 0 0 rgba(255, 255, 255, .14),
+    0 12px 34px rgba(0, 0, 0, .36),
+    0 2px 10px rgba(0, 0, 0, .18);
+  color: var(--text-primary, #ffffff);
+  animation: vvHolidayBannerIn .42s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+/* Блик на верхній грані скла */
+.vv-holiday-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, .24) 0%,
+    rgba(255, 255, 255, .06) 22%,
+    transparent 55%
+  );
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+}
+
+/* М'який світловий пробіг по склу */
+.vv-holiday-banner::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  bottom: -40%;
+  left: -35%;
+  width: 28%;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgba(255, 255, 255, .16),
+    transparent
+  );
+  transform: skewX(-18deg);
+  animation: vvHolidayBannerSheen 7s ease-in-out 1s infinite;
+}
+
+/* Святкові відтінки — лише легке підсвічування крізь скло */
+.vv-holiday-banner[data-holiday="dec30"],
+.vv-holiday-banner[data-holiday="dec31"],
+.vv-holiday-banner[data-holiday="jan1"] {
+  --vv-holiday-glow: rgba(125, 211, 252, .32);
+  --vv-holiday-tint: rgba(59, 130, 246, .18);
+  --vv-holiday-rim: rgba(186, 230, 253, .48);
+}
+
+.vv-holiday-banner[data-holiday="feb14"] {
+  --vv-holiday-glow: rgba(251, 113, 133, .32);
+  --vv-holiday-tint: rgba(244, 114, 182, .18);
+  --vv-holiday-rim: rgba(254, 205, 211, .48);
+}
+
+.vv-holiday-banner[data-holiday="mar8"] {
+  --vv-holiday-glow: rgba(249, 168, 212, .32);
+  --vv-holiday-tint: rgba(190, 24, 93, .18);
+  --vv-holiday-rim: rgba(251, 207, 232, .48);
+}
+
+.vv-holiday-banner[data-holiday="may1"],
+.vv-holiday-banner[data-holiday="may21"] {
+  --vv-holiday-glow: rgba(134, 239, 172, .30);
+  --vv-holiday-tint: rgba(16, 185, 129, .18);
+  --vv-holiday-rim: rgba(187, 247, 208, .48);
+}
+
+.vv-holiday-banner[data-holiday="aug24"] {
+  --vv-holiday-glow: rgba(96, 165, 250, .34);
+  --vv-holiday-tint: rgba(29, 78, 216, .20);
+  --vv-holiday-rim: rgba(191, 219, 254, .50);
+}
+
+.vv-holiday-banner__emoji {
+  position: relative;
+  z-index: 1;
+  font-size: 22px;
+  line-height: 1;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 0 10px var(--vv-holiday-rim));
+}
+
+.vv-holiday-banner__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 8px;
+  max-width: 100%;
+  text-align: center;
+  font-size: 13.5px;
+  line-height: 1.38;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .28);
+}
+
+.vv-holiday-banner__title {
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: #ffffff;
+}
+
+.vv-holiday-banner__text {
+  color: var(--text-primary, #ffffff);
+  opacity: .9;
+}
+
+.vv-holiday-banner__close {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  z-index: 2;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  corner-shape: squircle;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--glass-border-strong);
+  background: linear-gradient(145deg, rgba(255, 255, 255, .20), rgba(255, 255, 255, .06));
+  -webkit-backdrop-filter: blur(10px) saturate(180%);
+  backdrop-filter: blur(10px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32);
+  color: var(--text-primary, #ffffff);
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+.vv-holiday-banner__close:hover {
+  background: linear-gradient(145deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .14));
+  border-color: rgba(255, 255, 255, .44);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.vv-holiday-banner__close:focus-visible {
+  outline: 2px solid var(--vv-holiday-rim, #ffffff);
+  outline-offset: 2px;
+}
+
+body.vv-holiday-banner-active nav.top-navbar:not(.is-pinned) {
+  top: calc(var(--vv-holiday-banner-h, 70px) + 6px);
+}
+
+body.vv-holiday-banner-active nav.top-navbar.is-pinned {
+  top: var(--vv-holiday-banner-h, 70px);
+}
+
+@keyframes vvHolidayBannerIn {
+  from { opacity: 0; transform: translate(-50%, -140%) scale(.94); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@keyframes vvHolidayBannerSheen {
+  0%, 62%, 100% { left: -35%; opacity: 0; }
+  68% { opacity: 1; }
+  92% { left: 120%; opacity: 0; }
+}
+
+@media (max-width: 1099.98px) {
+  .vv-holiday-banner {
+    border-radius: var(--radius-lg);
+  }
+}
+
+@media (max-width: 599.98px) {
+  .vv-holiday-banner {
+    top: 8px;
+    max-width: calc(100vw - 16px);
+    border-radius: var(--radius-lg);
+    padding: 10px 40px 10px 14px;
+    gap: 8px;
+  }
+
+  .vv-holiday-banner__emoji {
+    font-size: 19px;
+  }
+
+  .vv-holiday-banner__content {
+    font-size: 12px;
+    text-align: left;
+    justify-content: flex-start;
+  }
+
+  .vv-holiday-banner__close {
+    right: 8px;
+    width: 28px;
+    height: 28px;
+    font-size: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vv-holiday-banner::after {
+    animation: none;
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vv-holiday-banner {
+    animation: none;
+  }
+
+  .vv-holiday-banner__close {
+    transition: none;
+  }
+}
+
+/* 🎆 Феєрверки 1 січня */
+.vv-fireworks-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 45%, rgba(20, 28, 66, .72), rgba(4, 8, 20, .92));
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  overflow: hidden;
+  animation: vvFireworksIn .35s ease both;
+}
+
+.vv-fireworks-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.vv-firework-ring {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  opacity: .8;
+  animation: vvFireworkRing .95s ease-out forwards;
+}
+
+.vv-firework-spark {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: var(--spark-color, #fbbf24);
+  box-shadow: 0 0 10px 2px var(--spark-color, #fbbf24);
+  animation: vvFireworkSpark 1.05s cubic-bezier(.16, .8, .35, 1) forwards;
+}
+
+.vv-fireworks-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 520px;
+  padding: 36px 24px 32px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 26px;
+  background: rgba(10, 16, 36, .46);
+  box-shadow: 0 20px 70px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .12);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: #ffffff;
+}
+
+.vv-fireworks-year {
+  font-size: clamp(72px, 19vw, 136px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.04em;
+  background: linear-gradient(120deg, #fde68a 5%, #fbbf24 30%, #f472b6 62%, #7dd3fc 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 26px rgba(251, 191, 36, .48));
+  animation: vvFireworksYearGlow 2.6s ease-in-out infinite alternate;
+}
+
+.vv-fireworks-title {
+  margin-top: 10px;
+  font-size: clamp(20px, 5vw, 28px);
+  font-weight: 700;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .4);
+}
+
+.vv-fireworks-subtitle {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, .84);
+}
+
+.vv-fireworks-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, .24);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .14);
+  color: #ffffff;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .18s ease, transform .18s ease;
+}
+
+.vv-fireworks-close:hover {
+  background: rgba(255, 255, 255, .28);
+  transform: scale(1.06);
+}
+
+.vv-fireworks-close:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+@keyframes vvFireworksIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes vvFireworkRing {
+  0% { transform: scale(.4); opacity: .9; }
+  100% { transform: scale(10); opacity: 0; }
+}
+
+@keyframes vvFireworkSpark {
+  0% { transform: translate(0, 0) scale(1.15); opacity: 1; }
+  75% { opacity: .9; }
+  100% { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(0); opacity: 0; }
+}
+
+@keyframes vvFireworksYearGlow {
+  from { filter: drop-shadow(0 0 18px rgba(251, 191, 36, .35)); }
+  to { filter: drop-shadow(0 0 36px rgba(244, 114, 182, .65)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vv-fireworks-overlay,
+  .vv-fireworks-year,
+  .vv-firework-ring,
+  .vv-firework-spark {
+    animation: none !important;
+  }
+}
