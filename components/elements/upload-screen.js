@@ -53,8 +53,7 @@
         el("div", { className: "panel-card", style: { padding: "12px" } },
           el("div", { style: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "10px" } },
             el("button", { type: "button", className: "btn btn-primary", id: "upload-tab-video", "data-upload-tab": "video", style: { width: "100%", justifyContent: "center" } }, icon("video_call"), el("span", { text: "Відео" })),
-            el("button", { type: "button", className: "btn", id: "upload-tab-photo", "data-upload-tab": "photo", style: { width: "100%", justifyContent: "center" } }, icon("add_photo_alternate"), el("span", { text: "Фото" })),
-            el("button", { type: "button", className: "btn", id: "upload-tab-story", "data-upload-tab": "story", style: { width: "100%", justifyContent: "center" } }, icon("auto_stories"), el("span", { text: "Історія" }))
+            el("button", { type: "button", className: "btn", id: "upload-tab-photo", "data-upload-tab": "photo", style: { width: "100%", justifyContent: "center" } }, icon("add_photo_alternate"), el("span", { text: "Фото" }))
           )
         ),
         el(
